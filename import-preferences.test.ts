@@ -46,6 +46,7 @@ describe("thread-list effective preferences snapshot", () => {
   it.each([
     ["0.46.1", threadListPreferences],
     ["0.48.1", { ...threadListPreferences, showRowMetadata: true }],
+    ["0.51.0", { ...threadListPreferences, showEmptyProjects: false, showRowMetadata: true }],
   ] as const)("imports the Thread-list %s response and preserves own settings", async (_version, source) => {
     const { bb, callRpc } = setup({ response: { preferences: {
       ...source, organizationMode: "machine", rowActions: ["move", "core/pin", "other/move"],
@@ -55,12 +56,14 @@ describe("thread-list effective preferences snapshot", () => {
     await bb.storage.kv.set(`${PREFIX}showProjectlessFilter`, false);
     const result = await importThreadListPreferences(bb);
     expect(result.state).toBe("imported");
-    expect(result.imported).toEqual(Object.keys(threadListPreferences).filter((key) => key !== "hiddenGroups"));
+    expect(result.imported).toEqual(Object.keys(source).filter((key) => key !== "hiddenGroups"));
     await expect(bb.storage.kv.get(`${PREFIX}showExecutionHighlighting`)).resolves.toBe(true);
     await expect(bb.storage.kv.get(`${PREFIX}showProjectlessFilter`)).resolves.toBe(false);
-    for (const key of ["showUnreadFilter", "showWaitingForActionFilter", "showRowMetadata"]) {
+    for (const key of ["showUnreadFilter", "showWaitingForActionFilter"]) {
       await expect(bb.storage.kv.get(PREFIX + key)).resolves.toBeUndefined();
     }
+    await expect(bb.storage.kv.get(`${PREFIX}showRowMetadata`)).resolves.toBe("showRowMetadata" in source ? source.showRowMetadata : undefined);
+    await expect(bb.storage.kv.get(`${PREFIX}showEmptyProjects`)).resolves.toBe("showEmptyProjects" in source ? source.showEmptyProjects : undefined);
     await expect(bb.storage.kv.get(`${PREFIX}organizationMode`)).resolves.toBe("machine");
     await expect(bb.storage.kv.get(`${PREFIX}hiddenGroups`)).resolves.toEqual(["project:mine"]);
     await expect(bb.storage.kv.get(`${PREFIX}rowActions`)).resolves.toEqual(["project-first-sidebar/move", "bb--core/pin", "other/move"]);

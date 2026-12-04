@@ -85,12 +85,18 @@ const preferenceValuesSchema = z.object(
   ) as { [Key in PreferenceKey]: (typeof preferenceDefinitions)[Key]["schema"] },
 );
 
+const optionalThreadListPreferences = {
+  showEmptyProjects: preferenceDefinitions.showEmptyProjects.schema.optional(),
+  showRowMetadata: preferenceDefinitions.showRowMetadata.schema.optional(),
+};
+const optionalThreadListKeys = Object.keys(optionalThreadListPreferences) as (keyof typeof optionalThreadListPreferences)[];
+
 const threadListPreferencesResponseSchema = z.strictObject({
   preferences: z.object(
     Object.fromEntries(
       THREAD_LIST_PREFERENCE_KEYS.map((key) => [key, preferenceDefinitions[key].schema]),
     ) as Pick<typeof preferenceValuesSchema.shape, (typeof THREAD_LIST_PREFERENCE_KEYS)[number]>,
-  ),
+  ).extend(optionalThreadListPreferences),
 });
 
 const importResultSchema = z.object({
@@ -630,9 +636,10 @@ export async function importThreadListPreferences(bb: BbPluginApi): Promise<Impo
     });
     const { preferences } = threadListPreferencesResponseSchema.parse(response);
     const store = createPreferenceStore(bb);
-    for (const key of THREAD_LIST_PREFERENCE_KEYS) {
-      if (await bb.storage.kv.get<unknown>(kvKey(key)) !== undefined) continue;
-      await store.write(key, preferences[key]);
+    for (const key of [...THREAD_LIST_PREFERENCE_KEYS, ...optionalThreadListKeys]) {
+      const value = preferences[key];
+      if (value === undefined || await bb.storage.kv.get<unknown>(kvKey(key)) !== undefined) continue;
+      await store.write(key, value);
       imported.push(key);
     }
     await bb.storage.kv.set(IMPORT_KV_KEY, true);
