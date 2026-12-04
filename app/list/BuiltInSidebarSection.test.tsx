@@ -127,6 +127,7 @@ describe("built-in sidebar section renderer", () => {
             ...SECTIONS.threads,
             activity: {
               ...NO_COLLAPSED_CHILD_ACTIVITY,
+              planMode: true,
               working: true,
             },
           },
@@ -141,6 +142,6 @@ describe("built-in sidebar section renderer", () => {
         document.querySelectorAll("[data-thread-status-glyph]"),
         (glyph) => glyph.getAttribute("data-thread-status-glyph"),
       ),
-    ).toEqual(["goal"]);
+    ).toEqual(["plan-mode"]);
   });
 });

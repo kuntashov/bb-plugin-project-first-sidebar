@@ -1420,7 +1420,6 @@ describe("ThreadRow", () => {
     { flag: "backgroundAgent" as const, indicator: "background-agent" },
     { flag: "backgroundCommand" as const, indicator: "background-command" },
     { flag: "planMode" as const, indicator: "plan-mode" },
-    { flag: "goal" as const, indicator: "goal" },
   ])(
     "shows the $indicator indicator for collapsed parent rows with hidden child activity",
     ({ flag, indicator }) => {

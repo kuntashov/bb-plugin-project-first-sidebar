@@ -244,18 +244,14 @@ describe("filter admission and the real sidebar reveal hook", () => {
   });
 
   it.each(["unread", "route"])(
-    "still persists the stock expansion for a real visible %s transition",
+    "reveals the visible thread locally for a real %s transition",
     async (event) => {
       const scenario = await mountRevealScenario();
       if (event === "unread") await scenario.setUnread();
       else await scenario.navigate("thr_child");
-      await waitFor(async () => expect(await scenario.readPreferences()).toEqual({
-        ...scenario.preferences,
-        collapsedProjects: ["proj_web"],
-        collapsedThreads: [],
-        collapsedEnvironments: [],
-      }));
-      expect(scenario.collapseWrites().length).toBeGreaterThan(0);
+      await waitFor(() => expect(document.querySelector('[data-sidebar-thread-id="thr_child"]')).not.toBeNull());
+      expect(await scenario.readPreferences()).toEqual(scenario.preferences);
+      expect(scenario.collapseWrites()).toEqual([]);
     },
   );
 });
