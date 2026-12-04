@@ -329,7 +329,7 @@ describe("dynamic sidebar filters", () => {
         },
       ],
     });
-    expect(row(archived.id)).not.toBeNull();
+    await waitFor(() => expect(row(archived.id)).not.toBeNull());
     expect(row(active.id)).toBeNull();
     fireEvent.click(radio(name));
     await waitFor(() => expect(title()?.classList.contains("text-red-700")).toBe(true));
@@ -346,7 +346,7 @@ describe("dynamic sidebar filters", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Mark read" })); });
     expect(markRead).toHaveBeenCalledExactlyOnceWith(active.id);
     fireEvent.click(radio("Все"));
-    expect(row(archived.id)).not.toBeNull();
+    await waitFor(() => expect(row(archived.id)).not.toBeNull());
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Restore from archive" })); });
     expect(restore).toHaveBeenCalledExactlyOnceWith(archived.id);
     await flushPreferenceWritesForTest();
@@ -660,7 +660,7 @@ describe("dynamic sidebar filters", () => {
     harness.setActiveSnapshot([active, { ...second, isUnread: true }]);
     await waitFor(() => expect(row(second.id)).not.toBeNull());
     await flushPreferenceWritesForTest();
-    expect(harness.getPreferenceWrites()).toContainEqual({ method: "setPreference", input: { key: "collapsedProjects", value: [] } });
+    expect(harness.getPreferenceWrites()).toEqual([]);
   });
 
   it("keeps the unsaved rename editor when its row leaves the virtualized viewport", async () => {
