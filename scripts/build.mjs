@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const manifestPath = resolve(root, 'node_modules/bb-app/package.json');
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-if (manifest.version !== '0.48.1') throw new Error('Expected the pinned bb-app 0.48.1 build tool');
+if (manifest.version !== '0.51.0') throw new Error('Expected the pinned bb-app 0.51.0 build tool');
 const binary = typeof manifest.bin === 'string' ? manifest.bin : manifest.bin.bb;
 if (!binary) throw new Error('bb-app does not declare its public bb executable');
 const env = { ...process.env };
