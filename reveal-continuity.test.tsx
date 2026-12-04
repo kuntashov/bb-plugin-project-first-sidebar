@@ -142,7 +142,7 @@ describe("filter admission and the real sidebar reveal hook", () => {
           parentThreadId: "thr_parent", latestAttentionAt: initiallyUnread ? 2 : 1,
         }),
       ],
-    }, { projectId: PERSONAL_PROJECT_ID, threadId: "thr_personal" });
+    }, { projectId: PERSONAL_PROJECT_ID, threadId: "thr_personal", experimental_pluginPanel: null });
     const listProps = props();
     const slot = renderSlot({ component: source.Component }, listProps, {
       pluginId: "project-first-sidebar",

@@ -70,7 +70,7 @@ function Probe({ collected }: { collected: { current: Collected | null } }) {
         data,
         sdk,
         navigate,
-        experimental_panel: experimental_makePanelController(),
+        panel: experimental_makePanelController(),
       }),
   };
   return null;

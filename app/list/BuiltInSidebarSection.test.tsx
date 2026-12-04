@@ -127,7 +127,6 @@ describe("built-in sidebar section renderer", () => {
             ...SECTIONS.threads,
             activity: {
               ...NO_COLLAPSED_CHILD_ACTIVITY,
-              goal: true,
               working: true,
             },
           },

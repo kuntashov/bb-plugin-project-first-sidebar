@@ -303,13 +303,13 @@ function hostThreadActions({
         run: () => run().catch(() => undefined),
       },
     });
-    const isArchived = thread.id === "thr_archived" || ("archivedAt" in thread && thread.archivedAt !== null);
+    const isArchived = "archivedAt" in thread && thread.archivedAt !== null;
     return [
       entry("bb--core/copyLink", "Copy link", "Copy"),
       entry(
         "bb--core/pin",
-        thread.pinnedAt === null ? "Pin" : "Unpin",
-        thread.pinnedAt === null ? "Pin" : "PinOff",
+        (!("pinnedAt" in thread) || thread.pinnedAt === null) ? "Pin" : "Unpin",
+        (!("pinnedAt" in thread) || thread.pinnedAt === null) ? "Pin" : "PinOff",
       ),
       ...(thread.parentThreadId === null && !isArchived
         ? [entry("project-first-sidebar/move", "Move to section", "SectionMove")]
@@ -1460,7 +1460,6 @@ describe("ThreadRow", () => {
           threadIds: ["thr_hidden_child"],
           working: true,
           planMode: true,
-          goal: true,
         },
         onToggleCollapsed: vi.fn(),
       },

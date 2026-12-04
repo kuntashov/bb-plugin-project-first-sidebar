@@ -28,7 +28,7 @@ export function uiPreferences(provider: string) {
     "sidebar.navigationProvider": { revision: 0, value: "__automatic__" },
     "sidebar.threadListProvider": { revision: 0, value: provider },
     "sidebar.updates.providerCli": { revision: 0, value: true },
-    "sidebar.updates.skipped": { revision: 0, value: null },
+    "sidebar.updates.skipped": { revision: 0, value: [] },
     "diff.provider": { revision: 0, value: "__automatic__" },
     "sourceCode.provider": { revision: 0, value: "__automatic__" },
     "threadHeader.titleProvider": { revision: 0, value: "__automatic__" },
