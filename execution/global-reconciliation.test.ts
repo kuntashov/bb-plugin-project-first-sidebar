@@ -20,7 +20,7 @@ it.each(["thread-deleted", "title-changed"])("reconciles an ID-less %s against t
   callbacks.get("thread:changed")!({ entity: "thread", changes: [change] } as never);
   await vi.waitFor(async () => expect(await harness.behavior.callRpc("getExecutionIndexStatus", null)).toMatchObject({ state: "done", total: 0 }));
   expect(await harness.behavior.callRpc("getExecutionProjections", { threadIds: ["t"] })).toEqual({ projections: [{ threadId: "t", state: "loading" }] });
-  expect(list).toHaveBeenLastCalledWith({ includeHidden: false });
+  expect(list).toHaveBeenLastCalledWith({ includeHidden: false, limit: 200, offset: 0, signal: expect.any(AbortSignal) });
   service.controller.abort(); await service.done; await harness.lifecycle.dispose();
 });
 

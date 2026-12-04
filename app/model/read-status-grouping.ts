@@ -55,8 +55,8 @@ export function groupComparatorByReadStatus(
 ): ThreadComparator {
   const compareReadStatus = (left: SidebarThread, right: SidebarThread) =>
     Number(isUnread(right)) - Number(isUnread(left));
-  const grouped: ThreadComparator = (left, right) =>
-    compareReadStatus(left, right) || compareThreads(left, right);
+  const grouped: ThreadComparator = (left, right, level) =>
+    compareReadStatus(left, right) || compareThreads(left, right, level);
   const compareItems = compareThreads.compareItems;
   if (compareItems) {
     grouped.compareItems = (left, right) =>

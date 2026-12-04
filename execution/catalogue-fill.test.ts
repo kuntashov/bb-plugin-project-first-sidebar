@@ -26,7 +26,7 @@ it("fills through the factory service into SQLite and RPC, with bounded active w
   harness.sdk.stub("subscribe", () => () => {});
   const service = harness.behavior.runService("execution-catalogue");
   await vi.waitFor(() => expect(started).toHaveLength(4));
-  expect(list).toHaveBeenCalledWith({ includeHidden: false });
+  expect(list).toHaveBeenCalledWith({ includeHidden: false, limit: 200, offset: 0, signal: expect.any(AbortSignal) });
   expect(await harness.behavior.callRpc("getExecutionProjections", { threadIds: ["active0"] })).toEqual({ projections: [{ threadId: "active0", state: "loading" }] });
   release.get("active1")!();
   await vi.waitFor(async () => expect(await harness.behavior.callRpc("getExecutionProjections", { threadIds: ["active1"] })).toEqual({ projections: [{ threadId: "active1", state: "ready", reasoningLevel: "high", serviceTier: "fast" }] }));
