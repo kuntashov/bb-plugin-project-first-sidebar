@@ -91,6 +91,12 @@ function definePreference<Schema extends z.ZodTypeAny>(
 }
 
 export const preferenceDefinitions = {
+  showEmptyProjects: definePreference(
+    z.boolean(), true, "Show project groups with no visible threads.", null,
+  ),
+  showRowMetadata: definePreference(
+    z.boolean(), false, "Show plugin metadata below the thread title.", null,
+  ),
   showExecutionHighlighting: definePreference(
     z.boolean(), false, "Highlight titles by the last accepted execution configuration.", null,
   ),

@@ -24,6 +24,8 @@ import {
   sidebarEnvironmentGroupingAtom,
   sidebarGroupByReadStatusAtom,
   sidebarShowProviderIconsAtom,
+  sidebarShowEmptyProjectsAtom,
+  sidebarShowRowMetadataAtom,
   sidebarShowExecutionHighlightingAtom,
 } from "../preferences/atoms.js";
 
@@ -150,6 +152,8 @@ function SidebarViewItems({ page }: { page: SidebarViewPage }) {
     sidebarShowProviderIconsAtom,
   );
   const [showExecutionHighlighting, setShowExecutionHighlighting] = useAtom(sidebarShowExecutionHighlightingAtom);
+  const [showEmptyProjects, setShowEmptyProjects] = useAtom(sidebarShowEmptyProjectsAtom);
+  const [showRowMetadata, setShowRowMetadata] = useAtom(sidebarShowRowMetadataAtom);
   const selectedSort = sort === "none" ? "updated" : sort;
   if (page === "filter") {
     return (
@@ -180,6 +184,21 @@ function SidebarViewItems({ page }: { page: SidebarViewPage }) {
             </DropdownMenuItem>
           );
         })}
+        {organization === "project" && (
+          <DropdownMenuItem
+            role="menuitemcheckbox"
+            aria-checked={showEmptyProjects}
+            onSelect={(event) => {
+              event.preventDefault();
+              setShowEmptyProjects(!showEmptyProjects);
+            }}
+          >
+            Empty projects
+            <span className="ml-auto inline-flex size-4 items-center justify-center">
+              {showEmptyProjects && <Icon name="Check" className="size-4" />}
+            </span>
+          </DropdownMenuItem>
+        )}
       </DropdownMenuGroup>
     );
   }
@@ -257,6 +276,19 @@ function SidebarViewItems({ page }: { page: SidebarViewPage }) {
           <DropdownMenuItem role="menuitemcheckbox" aria-checked={showExecutionHighlighting} onSelect={(event) => { event.preventDefault(); setShowExecutionHighlighting(!showExecutionHighlighting); }}>
             Execution highlighting
             <span className="ml-auto inline-flex size-4 shrink-0 items-center justify-center">{showExecutionHighlighting && <Icon name="Check" className="size-4" />}</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            role="menuitemcheckbox"
+            aria-checked={showRowMetadata}
+            onSelect={(event) => {
+              event.preventDefault();
+              setShowRowMetadata(!showRowMetadata);
+            }}
+          >
+            Metadata
+            <span className="ml-auto inline-flex size-4 items-center justify-center">
+              {showRowMetadata && <Icon name="Check" className="size-4" />}
+            </span>
           </DropdownMenuItem>
           {indexError && <DropdownMenuLabel>Execution index could not be completed</DropdownMenuLabel>}
         </DropdownMenuGroup>

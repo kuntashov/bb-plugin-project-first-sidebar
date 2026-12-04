@@ -42,6 +42,7 @@ import {
   experimental_ThreadActionsContextMenu as ThreadActionsContextMenu,
   experimental_ThreadActionsMenu as ThreadActionsMenu,
   experimental_ThreadStatusGlyph as ThreadStatusGlyph,
+  experimental_ThreadRowMetadata as ThreadRowMetadata,
   experimental_THREAD_ACTION_GROUPS,
   experimental_useThreadActions,
   experimental_useSidebarThreadSplit,
@@ -66,6 +67,7 @@ import {
 import { useSidebarProjectName } from "../model/use-sidebar-data.js";
 import {
   sidebarShowProviderIconsAtom,
+  sidebarShowRowMetadataAtom,
   sidebarShowExecutionHighlightingAtom,
   threadRowActionsAtom,
 } from "../preferences/atoms.js";
@@ -427,6 +429,7 @@ function ThreadRowComponent({
   const sdk = useSdk();
   const openThreadInSplit = useOpenThreadInSplit();
   const showProviderIcons = useAtomValue(sidebarShowProviderIconsAtom);
+  const showRowMetadata = useAtomValue(sidebarShowRowMetadataAtom);
   const { providers } = experimental_useProviders();
   const provider = showProviderIcons
     ? providers.find((candidate) => candidate.id === thread.providerId)
@@ -950,6 +953,11 @@ function ThreadRowComponent({
           </span>
         )}
       </span>
+      {showRowMetadata && !isEditing && !isCustomizingActions ? (
+        <span className="pointer-events-auto min-w-0 px-3 text-xs">
+          <ThreadRowMetadata thread={thread} />
+        </span>
+      ) : null}
       {finishCustomizingActions ? (
         <ThreadRowActionsEditor onDone={finishCustomizingActions} />
       ) : null}

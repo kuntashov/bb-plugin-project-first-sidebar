@@ -7,6 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ImportPreferences } from "./app/preferences/ImportPreferences.js";
 import { PreferencesSync } from "./app/preferences/PreferencesSync.js";
 import { ProjectList } from "./app/list/ProjectList.js";
+import { HostSidebarScrollElement } from "./app/ui/sidebar.js";
 import { ProjectFilterEditor } from "./app/filters/ProjectFilterEditor.js";
 import { ProjectFilterDialog } from "./app/filters/ProjectFilterDialog.js";
 import { useSidebarThreadReveal } from "./app/list/useSidebarThreadReveal.js";
@@ -16,6 +17,7 @@ import { moveThreadAction } from "./app/rows/moveThreadAction.js";
 
 function ThreadList({
   activeThreadId,
+  experimental_scrollElement,
   isCompactViewport,
   onNavigate,
 }: PluginThreadListProps) {
@@ -31,7 +33,8 @@ function ThreadList({
   useSidebarThreadReveal();
   return (
     <CompactViewportOverrideProvider isCompactViewport={isCompactViewport}>
-      <TooltipProvider>
+      <HostSidebarScrollElement.Provider value={experimental_scrollElement}>
+        <TooltipProvider>
         <PreferencesSync />
         <ExecutionProjectionSync />
         <div data-project-first-sidebar="" className="contents">
@@ -46,7 +49,8 @@ function ThreadList({
           onOpenChange={setIsFilterDialogOpen}
           onAfterCloseAutoFocus={restoreFilterDialogFocus}
         />
-      </TooltipProvider>
+        </TooltipProvider>
+      </HostSidebarScrollElement.Provider>
     </CompactViewportOverrideProvider>
   );
 }

@@ -45,6 +45,8 @@ export const sidebarCollapsedMachinesAtom =
 
 export const sidebarThreadLifecyclesAtom =
   createSyncedPreferenceAtom("threadLifecycles");
+export const sidebarShowEmptyProjectsAtom = createSyncedPreferenceAtom("showEmptyProjects");
+export const sidebarShowRowMetadataAtom = createSyncedPreferenceAtom("showRowMetadata");
 export const sidebarShowProviderIconsAtom =
   createSyncedPreferenceAtom("showProviderIcons");
 

@@ -91,6 +91,7 @@ import {
   collapsedSidebarSectionIdsAtom,
   sidebarChronologicalSortAtom,
   sidebarGroupThreadsByEnvironmentAtom,
+  sidebarShowEmptyProjectsAtom,
   sidebarSortDirectionAtom,
   sidebarCollapsedMachinesAtom,
   sidebarManualSectionOrderAtom,
@@ -558,6 +559,7 @@ function ProjectModeSections({
   threads,
   threadsSection,
 }: ProjectModeSectionsProps) {
+  const showEmptyProjects = useAtomValue(sidebarShowEmptyProjectsAtom);
   const groupThreadsByEnvironment = useAtomValue(
     sidebarGroupThreadsByEnvironmentAtom,
   );
@@ -596,7 +598,11 @@ function ProjectModeSections({
   const projectRows = useMemo<ProjectListRowModel[]>(
     () =>
       projects
-        .filter((project) => !project.isPersonal)
+        .filter((project) =>
+          !project.isPersonal &&
+          (showEmptyProjects || status !== "ready" ||
+            threadsByProject.get(project.id)?.some(isSidebarProjectThread)),
+        )
         .map((project) => ({
           project,
           threadListState: getProjectThreadListState({
@@ -605,7 +611,7 @@ function ProjectModeSections({
           }),
           isActive: false,
         })),
-    [projects, status, threadsByProject],
+    [projects, showEmptyProjects, status, threadsByProject],
   );
   const projectSectionIds = useMemo(
     () =>

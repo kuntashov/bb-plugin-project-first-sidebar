@@ -20,6 +20,8 @@ export function useSidebarContentElement(
   return element;
 }
 
+export const HostSidebarScrollElement = React.createContext<HTMLElement | null>(null);
+
 export const SidebarContentElementContext =
   React.createContext<React.RefObject<HTMLElement | null> | null>(null);
 
@@ -33,7 +35,9 @@ export function SidebarContentElementProvider({
   children: React.ReactNode;
 }) {
   const anchorRef = React.useRef<HTMLDivElement>(null);
-  const element = useSidebarContentElement(anchorRef);
+  const hostElement = React.useContext(HostSidebarScrollElement);
+  const anchorElement = useSidebarContentElement(anchorRef);
+  const element = hostElement ?? anchorElement;
   const contentRef = React.useMemo(() => ({ current: element }), [element]);
   return (
     <SidebarContentElementContext.Provider value={contentRef}>
