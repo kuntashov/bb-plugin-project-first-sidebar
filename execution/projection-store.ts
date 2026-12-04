@@ -12,13 +12,15 @@ export function createExecutionProjectionStore(bb: BbPluginApi) {
   const reverified = new Set<string>();
   const failedIds = new Set<string>();
   const workingFailures = new Set<string>();
-  bb.storage.migrate(db, [
-    `CREATE TABLE execution_projection (generation INTEGER NOT NULL, thread_id TEXT NOT NULL, state TEXT NOT NULL, reasoning_level TEXT, service_tier TEXT, accepted_id TEXT, accepted_seq INTEGER, request_id TEXT, request_seq INTEGER, error_reason TEXT, PRIMARY KEY (generation, thread_id))`,
-    `CREATE TABLE execution_job (id INTEGER PRIMARY KEY CHECK (id = 1), generation INTEGER NOT NULL, state TEXT NOT NULL, failure_scope TEXT, kind TEXT NOT NULL DEFAULT 'initial', epoch INTEGER NOT NULL DEFAULT 0)`,
-    `CREATE TABLE execution_manifest (generation INTEGER NOT NULL, thread_id TEXT NOT NULL, archived INTEGER NOT NULL, state TEXT NOT NULL, PRIMARY KEY (generation, thread_id))`,
-    `CREATE TABLE execution_meta (id INTEGER PRIMARY KEY CHECK (id = 1), active_generation INTEGER NOT NULL, initial_completed INTEGER NOT NULL DEFAULT 0)`,
-    `INSERT INTO execution_meta (id, active_generation) VALUES (1, 1)`,
-  ]);
+  // The execution-only and section-only builds both used migration 1.
+  // Initialize the tables by name to support either existing database.
+  db.transaction(() => db.exec(`
+    CREATE TABLE IF NOT EXISTS execution_projection (generation INTEGER NOT NULL, thread_id TEXT NOT NULL, state TEXT NOT NULL, reasoning_level TEXT, service_tier TEXT, accepted_id TEXT, accepted_seq INTEGER, request_id TEXT, request_seq INTEGER, error_reason TEXT, PRIMARY KEY (generation, thread_id));
+    CREATE TABLE IF NOT EXISTS execution_job (id INTEGER PRIMARY KEY CHECK (id = 1), generation INTEGER NOT NULL, state TEXT NOT NULL, failure_scope TEXT, kind TEXT NOT NULL DEFAULT 'initial', epoch INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS execution_manifest (generation INTEGER NOT NULL, thread_id TEXT NOT NULL, archived INTEGER NOT NULL, state TEXT NOT NULL, PRIMARY KEY (generation, thread_id));
+    CREATE TABLE IF NOT EXISTS execution_meta (id INTEGER PRIMARY KEY CHECK (id = 1), active_generation INTEGER NOT NULL, initial_completed INTEGER NOT NULL DEFAULT 0);
+    INSERT INTO execution_meta (id, active_generation) VALUES (1, 1) ON CONFLICT(id) DO NOTHING;
+  `))();
   const active = () => (db.prepare("SELECT active_generation FROM execution_meta WHERE id = 1").get() as { active_generation: number }).active_generation;
   const job = () => db.prepare("SELECT generation, state, kind, epoch FROM execution_job WHERE id = 1").get() as { generation: number; state: string; kind: string; epoch: number } | undefined;
   const target = () => job()?.generation ?? active();

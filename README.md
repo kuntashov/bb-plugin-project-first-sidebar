@@ -17,14 +17,14 @@ The filter interface currently uses Russian labels. Active selection is local to
 
 ## Requirements
 
-BB **0.48.1 or newer** with a compatible Plugin SDK (`>=0.6.104 <0.7`). The verified baseline is BB 0.48.1 / SDK 0.6.104; newer releases may require compatibility fixes. The plugin uses BB's public experimental Plugin SDK. No BPM plugin or external service account is required.
+BB **0.51.0 or newer** with a compatible Plugin SDK (`>=0.6.216 <0.7`). The release is built with BB 0.51.0 / SDK 0.6.216. The plugin uses BB's public experimental Plugin SDK. No BPM plugin or external service account is required.
 
 ## Install
 
 After the package has been published:
 
 ```sh
-bb plugin install 'npm:bb-plugin-project-first-sidebar@^0.4.0'
+bb plugin install 'npm:bb-plugin-project-first-sidebar@^0.6.0'
 ```
 
 The npm package includes prebuilt backend/frontend artifacts, so BB does not compile the frontend locally for this installation source. Git and path installations can rebuild source on the BB host.
@@ -40,6 +40,10 @@ The ⋯ menu beside the filter toolbar opens the editor. Custom rules select ord
 Uploaded icons are static PNG files up to **64 KiB**, with each dimension from **1 to 512 px**, rendered in a **16×16 px** box. The shared document has a **255 KiB** total budget. Built-in icons use BB's own public icon renderer.
 
 Definition edits use Save/Cancel. Reordering, deletion, display mode and pinned policy are separate mutations; deletion asks for confirmation. Revision conflicts require rereading before retrying. Selecting a filter does not itself change collapse preferences or navigate to another thread.
+
+## Project sections
+
+In **By project** layout, open the project's actions menu and choose **Создать секцию**. Empty sections appear under their project. Projects with sections remain visible when empty projects are hidden. Assign a top-level thread from its actions menu or drag it to a section within the same project. Its children follow it. Project sections and the sections in **Custom** layout have separate definitions.
 
 ## Execution highlighting
 
@@ -78,7 +82,7 @@ npm run build
 npm run check:package
 ```
 
-`bb-app@0.48.1` and `@get-bb/plugin-sdk@0.6.104` pin the compiler and SDK. The build script uses that local BB executable and clears `BB_CLI` so an enclosing BB session cannot redirect the build to a different installation.
+`bb-app@0.51.0` and `@get-bb/plugin-sdk@0.6.216` pin the compiler and SDK. The build script uses that local BB executable and clears `BB_CLI` so an enclosing BB session cannot redirect the build to a different installation.
 
 GitHub-hosted Actions run the same checks and upload a ready npm tarball. A `vX.Y.Z` tag additionally publishes the verified tarball to npm and creates a GitHub Release. See [release setup](docs/RELEASING.md).
 
