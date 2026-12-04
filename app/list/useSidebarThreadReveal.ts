@@ -15,11 +15,11 @@ import { useSidebarData } from "../model/use-sidebar-data.js";
 import { projectSidebarSnapshot } from "../model/sidebar-projection.js";
 import { useWindowFilterSnapshot } from "../filters/use-filter-snapshot.js";
 import {
-  collapsedEnvironmentIdsAtom,
-  collapsedProjectIdsAtom,
-  collapsedSidebarSectionIdsAtom,
-  sidebarCollapsedMachinesAtom,
-  sidebarCollapsedThreadSectionsAtom,
+  revealEnvironmentIdsAtom,
+  revealProjectIdsAtom,
+  revealSidebarSectionIdsAtom,
+  revealMachineKeysAtom,
+  revealThreadSectionKeysAtom,
   sidebarOrganizationModeAtom,
   sidebarHiddenGroupsAtom,
   sidebarThreadLifecyclesAtom,
@@ -41,24 +41,6 @@ interface ThreadSidebarExpansion {
   machineKey?: string;
   projectId?: string;
   sidebarSectionId?: CollapsibleSidebarSectionId;
-}
-
-function removeCollapsedIds<T extends string>(
-  current: T[],
-  idsToRemove: ReadonlySet<string>,
-): T[] {
-  if (idsToRemove.size === 0) {
-    return current;
-  }
-  let removed = false;
-  const next = current.filter((id) => {
-    if (!idsToRemove.has(id)) {
-      return true;
-    }
-    removed = true;
-    return false;
-  });
-  return removed ? next : current;
 }
 
 export function getThreadSidebarExpansion({
@@ -344,14 +326,14 @@ function useSidebarThreadRevealCore({
 export function useExpandSidebarThreadPath() {
   const store = useStore();
   const expandThreadAncestors = useExpandThreadAncestors();
-  const setCollapsedEnvironmentIdList = useSetAtom(collapsedEnvironmentIdsAtom);
-  const setCollapsedProjectIdList = useSetAtom(collapsedProjectIdsAtom);
-  const setCollapsedMachineKeyList = useSetAtom(sidebarCollapsedMachinesAtom);
+  const setCollapsedEnvironmentIdList = useSetAtom(revealEnvironmentIdsAtom);
+  const setCollapsedProjectIdList = useSetAtom(revealProjectIdsAtom);
+  const setCollapsedMachineKeyList = useSetAtom(revealMachineKeysAtom);
   const setCollapsedSectionList = useSetAtom(
-    sidebarCollapsedThreadSectionsAtom,
+    revealThreadSectionKeysAtom,
   );
   const setCollapsedSidebarSectionIdList = useSetAtom(
-    collapsedSidebarSectionIdsAtom,
+    revealSidebarSectionIdsAtom,
   );
 
   return useCallback((args: Omit<ThreadRevealExpansionArgs, "organizationMode">, fromNavigation = true) => {
@@ -368,22 +350,22 @@ export function useExpandSidebarThreadPath() {
     }, args.personalProjectId);
     if (plan.reasons.length) return;
     expandThreadAncestors(threadIdsToExpand, fromNavigation);
-    setCollapsedEnvironmentIdList((ids) => removeCollapsedIds(ids, environmentIdsToExpand));
+    setCollapsedEnvironmentIdList(environmentIdsToExpand);
     if (expansion.machineKey) {
       const key = expansion.machineKey;
-      setCollapsedMachineKeyList((ids) => removeCollapsedIds(ids, new Set([key])));
+      setCollapsedMachineKeyList(new Set([key]));
     }
     if (expansion.sectionKey) {
       const key = expansion.sectionKey;
-      setCollapsedSectionList((ids) => removeCollapsedIds(ids, new Set([key])));
+      setCollapsedSectionList(new Set([key]));
     }
     if (expansion.projectId) {
       const key = expansion.projectId;
-      setCollapsedProjectIdList((ids) => removeCollapsedIds(ids, new Set([key])));
+      setCollapsedProjectIdList(new Set([key]));
     }
     if (expansion.sidebarSectionId) {
       const key = expansion.sidebarSectionId;
-      setCollapsedSidebarSectionIdList((ids) => removeCollapsedIds(ids, new Set([key])));
+      setCollapsedSidebarSectionIdList(new Set([key]));
     }
   }, [store, expandThreadAncestors, setCollapsedEnvironmentIdList,
     setCollapsedMachineKeyList, setCollapsedSectionList, setCollapsedProjectIdList,

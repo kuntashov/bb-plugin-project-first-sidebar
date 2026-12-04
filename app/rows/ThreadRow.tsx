@@ -596,6 +596,7 @@ function ThreadRowComponent({
   const rowClassName = cn(
     SIDEBAR_HOVER_ACTIONS_ROW_CLASS,
     "group/thread-row cursor-pointer",
+    showRowMetadata && "has-[[data-thread-row-metadata][data-has-items]]:h-auto has-[[data-thread-row-metadata][data-has-items]]:min-h-[var(--bb-sidebar-row-height)]",
     SIDEBAR_ROW_BASE_CLASS,
     LIST_HOVER_TRANSITION,
     parentOptions?.stickyLevel === undefined && "relative",
@@ -670,6 +671,7 @@ function ThreadRowComponent({
         ref={disclosureActions.contentRef}
         className={cn(
           "relative flex min-w-0 flex-1 items-center gap-1.5 self-stretch",
+          showRowMetadata && "has-[[data-thread-row-metadata][data-has-items]]:flex-wrap has-[[data-thread-row-metadata][data-has-items]]:gap-y-0 has-[[data-thread-row-metadata][data-has-items]]:py-1",
           !isActionsOpen &&
             "group-data-[sidebar-touch-armed=true]/thread-row:hidden",
           !shortcut &&
@@ -952,12 +954,15 @@ function ThreadRowComponent({
             </span>
           </span>
         )}
+        {showRowMetadata && !isEditing && !isCustomizingActions ? (
+          <span className={cn(
+            "hidden min-w-0 basis-full text-xs has-[[data-thread-row-metadata][data-has-items]]:flex",
+            provider && "pl-6",
+          )}>
+            <ThreadRowMetadata thread={thread} />
+          </span>
+        ) : null}
       </span>
-      {showRowMetadata && !isEditing && !isCustomizingActions ? (
-        <span className="pointer-events-auto min-w-0 px-3 text-xs">
-          <ThreadRowMetadata thread={thread} />
-        </span>
-      ) : null}
       {finishCustomizingActions ? (
         <ThreadRowActionsEditor onDone={finishCustomizingActions} />
       ) : null}
