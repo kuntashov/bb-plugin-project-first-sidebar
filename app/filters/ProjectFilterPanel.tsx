@@ -13,12 +13,16 @@ import { COARSE_POINTER_ICON_SIZE_CLASS } from "@/components/ui/coarse-pointer-s
 import { ClearFilterIcon } from "./ClearFilterIcon.js";
 import { FilterIcon } from "./FilterIcon.js";
 import { DEFAULT_FILTER_ICON, type FilterIcon as IconDefinition } from "../../shared/filter-icons.js";
+import { filterNameKey } from "../../shared/filters.js";
 import { cn } from "@/lib/utils";
+import { DYNAMIC_FILTERS, isDynamicFilterId, UNREAD_FILTER_ID, WAITING_FOR_ACTION_FILTER_ID } from "./dynamic-filter-ids.js";
 import {
   ALL_FILTER_ID,
   PROJECTLESS_FILTER_ID,
+  isBuiltInFilterId,
   windowFilterStore,
   type ActiveFilterId,
+  type BuiltInFilterId,
   type WindowFilterStore,
 } from "./filter-store.js";
 import { useFilterDocumentSync } from "./use-filter-document-sync.js";
@@ -35,24 +39,41 @@ interface FilterOption {
   icon?: IconDefinition;
 }
 
-const BUILT_IN_FILTERS: readonly FilterOption[] = [
+type BuiltInFilterOption = FilterOption & { id: BuiltInFilterId };
+
+const BUILT_IN_FILTERS: readonly BuiltInFilterOption[] = [
   { id: ALL_FILTER_ID, name: "Все" },
   { id: PROJECTLESS_FILTER_ID, name: "Без проектов", icon: { kind: "builtin", name: "Folder" } },
+  ...([UNREAD_FILTER_ID, WAITING_FOR_ACTION_FILTER_ID] as const).map<BuiltInFilterOption>((id) => ({
+    id,
+    name: DYNAMIC_FILTERS[id].name,
+    icon: { kind: "builtin", name: DYNAMIC_FILTERS[id].icon },
+  })),
 ];
-
 export function ProjectFilterPanel({
   store = windowFilterStore,
   onManageFilters,
 }: ProjectFilterPanelProps) {
   useFilterDocumentSync(store);
   const snapshot = useWindowFilterSnapshot(store);
+  const builtIns = BUILT_IN_FILTERS.filter(({ id }) => store.isFilterAvailable(id));
+  const customFilters = snapshot.document?.filters ?? [];
+  const builtInNames = new Set(builtIns.map(({ name }) => filterNameKey(name)));
+  const usedNames = new Set([...builtInNames, ...customFilters.map(({ name }) => filterNameKey(name))]);
   const options: FilterOption[] = [
-    ...BUILT_IN_FILTERS,
-    ...(snapshot.document?.filters.map((filter) => ({
-      id: filter.id,
-      name: filter.name,
-      icon: filter.icon ?? DEFAULT_FILTER_ICON,
-    })) ?? []),
+    ...builtIns,
+    ...customFilters.map((filter) => {
+      let { name } = filter;
+      if (builtInNames.has(filterNameKey(name))) {
+        const label = `${name} (пользовательский фильтр)`;
+        name = label;
+        for (let number = 2; usedNames.has(filterNameKey(name)); number += 1) {
+          name = `${label} ${number}`;
+        }
+        usedNames.add(filterNameKey(name));
+      }
+      return { id: filter.id, name, icon: filter.icon ?? DEFAULT_FILTER_ICON };
+    }),
   ];
   const displayMode = snapshot.document?.displayMode ?? "text";
   const [menuOpen, setMenuOpen] = useState(false);
@@ -64,13 +85,15 @@ export function ProjectFilterPanel({
   const handledRemovalVersion = useRef(snapshot.removalVersion);
 
   useLayoutEffect(() => {
-    if (snapshot.removalVersion === handledRemovalVersion.current) return;
+    const activeWasRemoved = snapshot.removalVersion !== handledRemovalVersion.current;
     handledRemovalVersion.current = snapshot.removalVersion;
-    if (focusedFilterId.current === snapshot.removedActiveFilterId) {
-      focusedFilterId.current = ALL_FILTER_ID;
+    const focusedId = focusedFilterId.current;
+    if (focusedId === null || radioRefs.current.has(focusedId)) return;
+    if ((activeWasRemoved && focusedId === snapshot.removedActiveFilterId)
+      || (isBuiltInFilterId(focusedId) && !store.isFilterAvailable(focusedId))) {
       radioRefs.current.get(ALL_FILTER_ID)?.focus();
     }
-  }, [snapshot.removalVersion, snapshot.removedActiveFilterId]);
+  });
 
   const selectAndFocus = (option: FilterOption) => {
     store.setActiveFilterId(option.id);
@@ -121,9 +144,10 @@ export function ProjectFilterPanel({
         >
           {options.map((option, index) => {
             const checked = option.id === snapshot.activeFilterId;
+            const dynamicKey = isDynamicFilterId(option.id) ? DYNAMIC_FILTERS[option.id].key : undefined;
             return (
               <button
-                key={option.id}
+                key={dynamicKey ? `built-in:${dynamicKey}` : `filter:${String(option.id)}`}
                 ref={(element) => {
                   if (element) radioRefs.current.set(option.id, element);
                   else radioRefs.current.delete(option.id);
@@ -134,7 +158,7 @@ export function ProjectFilterPanel({
                 title={option.name}
                 aria-checked={checked}
                 tabIndex={checked ? 0 : -1}
-                data-filter-id={option.id}
+                data-filter-id={typeof option.id === "string" ? option.id : undefined}
                 className={cn(
                   "inline-flex items-center max-w-full min-w-0 rounded-md border px-2 py-1 text-left text-xs leading-tight outline-none",
                   "whitespace-normal break-words [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-sidebar-ring",

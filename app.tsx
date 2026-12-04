@@ -1,11 +1,13 @@
 import { ExecutionProjectionSync } from "./app/execution/ExecutionProjectionSync.js";
 import { RebuildSettings } from "./app/execution/RebuildSettings.js";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type ComponentType } from "react";
+import { Provider as JotaiProvider } from "jotai";
 import { definePluginApp, type PluginThreadListProps } from "@get-bb/plugin-sdk/app";
 import { CompactViewportOverrideProvider } from "@/components/ui/hooks/use-compact-viewport";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { BuiltInFilterVisibilitySettings } from "./app/preferences/BuiltInFilterVisibilitySettings.js";
 import { ImportPreferences } from "./app/preferences/ImportPreferences.js";
-import { PreferencesSync } from "./app/preferences/PreferencesSync.js";
+import { PreferencesSync, sidebarPreferencesStore } from "./app/preferences/PreferencesSync.js";
 import { ProjectList } from "./app/list/ProjectList.js";
 import { HostSidebarScrollElement } from "./app/ui/sidebar.js";
 import { ProjectSectionSync } from "./app/project-sections/ProjectSectionSync.js";
@@ -16,6 +18,8 @@ import { ThreadReveal, requestThreadReveal } from "./app/reveal/ThreadReveal.js"
 import { QuickThreadSearch, requestQuickThreadSearch } from "./app/search/QuickThreadSearch.js";
 import { assignProjectSectionAction } from "./app/rows/assignProjectSectionAction.js";
 import { moveThreadAction } from "./app/rows/moveThreadAction.js";
+import { isDynamicFilterId } from "./app/filters/dynamic-filter-ids.js";
+import { useWindowFilterSnapshot } from "./app/filters/use-filter-snapshot.js";
 
 function ProjectSidebarReveal() {
   useSidebarThreadReveal();
@@ -37,12 +41,13 @@ function ThreadList({
   const restoreFilterDialogFocus = useCallback(() => {
     filterDialogTrigger.current?.focus();
   }, []);
+  const { activeFilterId } = useWindowFilterSnapshot();
   return (
     <CompactViewportOverrideProvider isCompactViewport={isCompactViewport}>
       <HostSidebarScrollElement.Provider value={experimental_scrollElement}>
         <TooltipProvider>
           <PreferencesSync />
-          <ExecutionProjectionSync />
+          <ExecutionProjectionSync filterId={isDynamicFilterId(activeFilterId) ? activeFilterId : undefined} />
           <ProjectSectionSync>
             <div data-project-first-sidebar="" className="contents">
               <ProjectList
@@ -64,10 +69,20 @@ function ThreadList({
   );
 }
 
+function withSidebarPreferences<Props extends object>(Slot: ComponentType<Props>) {
+  return function SidebarPreferencesSlot(props: Props) {
+    return (
+      <JotaiProvider store={sidebarPreferencesStore}>
+        <Slot {...props} />
+      </JotaiProvider>
+    );
+  };
+}
+
 export default definePluginApp((app) => {
-  app.slots.experimental_appOverlay({ id: "quick-thread-search", component: QuickThreadSearch });
+  app.slots.experimental_appOverlay({ id: "quick-thread-search", component: withSidebarPreferences(QuickThreadSearch) });
   app.commands.register({ id: "quick-thread-search", title: "Найти тред по фильтру", run: requestQuickThreadSearch });
-  app.slots.experimental_appOverlay({ id: "thread-reveal", component: ThreadReveal });
+  app.slots.experimental_appOverlay({ id: "thread-reveal", component: withSidebarPreferences(ThreadReveal) });
   app.commands.register({
     id: "reveal-current-thread",
     title: "Показать текущий тред в дереве",
@@ -93,13 +108,18 @@ export default definePluginApp((app) => {
     title: "Фильтры проектов",
     component: ProjectFilterEditor,
   });
+  app.slots.settingsSection({
+    id: "built-in-filter-visibility",
+    title: "Встроенные фильтры",
+    component: withSidebarPreferences(BuiltInFilterVisibilitySettings),
+  });
   app.slots.settingsSection({ id: "execution-index", title: "Execution index", component: RebuildSettings });
   app.slots.experimental_threadList({
     id: "project-first-sidebar",
     title: "Project-first sidebar",
     description:
       "Pinned threads, custom sections, projects, machines, and nested threads.",
-    component: ThreadList,
+    component: withSidebarPreferences(ThreadList),
   });
   app.slots.experimental_threadAction(moveThreadAction);
   app.slots.experimental_threadAction(assignProjectSectionAction);

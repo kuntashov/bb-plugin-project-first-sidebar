@@ -4,10 +4,13 @@ import { useSdk, useBbNavigate } from "@get-bb/plugin-sdk/app";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { windowFilterStore, ALL_FILTER_ID, PROJECTLESS_FILTER_ID } from "../filters/filter-store.js";
+import { windowFilterStore, ALL_FILTER_ID, PROJECTLESS_FILTER_ID, type ActiveFilterId } from "../filters/filter-store.js";
+import { DYNAMIC_FILTERS, isDynamicFilterId, type DynamicFilterId } from "../filters/dynamic-filter-ids.js";
 import { useFilterDocumentSync } from "../filters/use-filter-document-sync.js";
-import { projectSidebarSnapshot } from "../model/sidebar-projection.js";
+import { useWindowFilterSnapshot } from "../filters/use-filter-snapshot.js";
+import { hasProjectModeThreadsSection, projectSidebarSnapshot } from "../model/sidebar-projection.js";
 import { useSidebarData } from "../model/use-sidebar-data.js";
+import { useDynamicSidebar } from "../model/use-dynamic-sidebar.js";
 import { buildPinnedSidebarState } from "../model/pinned-sidebar-threads.js";
 import { projectSectionRevealPlacement, useExpandSidebarThreadPath } from "../list/useSidebarThreadReveal.js";
 import { usePreferencesReady, usePreferencesSync } from "../preferences/PreferencesSync.js";
@@ -18,12 +21,14 @@ import { loadRevealChain, loadRevealTarget } from "./reveal-data.js";
 import "./reveal.css";
 
 const REQUEST_EVENT = "project-first-sidebar:reveal-thread";
+const DYNAMIC_MATCH_REMOVED = Symbol("dynamic-match-removed");
 
 function mountedProjectSectionStatus(): "loading" | "ready" | "error" {
   const value = document.querySelector("[data-project-section-status]")?.getAttribute("data-project-section-status");
   if (value === "ready" || value === "error") return value;
   return "loading";
 }
+
 export function requestThreadReveal(threadId: string): void {
   window.dispatchEvent(new CustomEvent(REQUEST_EVENT, { detail: threadId }));
 }
@@ -41,12 +46,16 @@ export function ThreadReveal() {
   useFilterDocumentSync(windowFilterStore);
   const preferencesReady = usePreferencesReady();
   const data = useSidebarData();
+  const { activeFilterId } = useWindowFilterSnapshot();
+  const dynamicFilterId = isDynamicFilterId(activeFilterId) ? activeFilterId : null;
+  const dynamic = useDynamicSidebar(dynamicFilterId);
   const sdk = useSdk();
   const navigate = useBbNavigate();
   const store = useStore();
   const expandPath = useExpandSidebarThreadPath();
-  const latest = useRef({ data, preferencesReady, expandPath });
-  useLayoutEffect(() => { latest.current = { data, preferencesReady, expandPath }; });
+  const current = { data, preferencesReady, expandPath, dynamic, dynamicFilterId };
+  const latest = useRef(current);
+  useLayoutEffect(() => { latest.current = current; });
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const pendingConfirmation = useRef<Confirmation | null>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -59,6 +68,12 @@ export function ThreadReveal() {
       clearTimeout(highlightTimer);
       highlighted?.removeAttribute("data-project-first-reveal-highlight");
       highlighted = null;
+    };
+    const highlight = (row: HTMLElement, signal: AbortSignal) => {
+      signal.throwIfAborted();
+      row.setAttribute("data-project-first-reveal-highlight", "");
+      highlighted = row;
+      highlightTimer = setTimeout(clearHighlight, 1800);
     };
     const preferences = () => ({
       organizationMode: store.get(sidebarOrganizationModeAtom),
@@ -84,11 +99,51 @@ export function ThreadReveal() {
       signal.addEventListener("abort", abort, { once: true });
       if (signal.aborted) abort();
     });
-    const perform = async (threadId: string, signal: AbortSignal) => {
+    const revealDynamicMatch = async (
+      root: HTMLElement,
+      filterId: DynamicFilterId,
+      threadId: string,
+      signal: AbortSignal,
+    ): Promise<boolean> => {
+      const readMatch = (): boolean | null => {
+        const { dynamic, dynamicFilterId } = latest.current;
+        if (dynamicFilterId !== filterId || dynamic.status === "loading") return null;
+        if (dynamic.status === "error") throw new Error("Не удалось загрузить активные треды.");
+        return dynamic.projection?.threadIds.has(threadId) ?? null;
+      };
+      const { matches } = await waitForReveal(() => {
+        const matches = readMatch();
+        return matches === null ? null : { matches };
+      }, signal);
+      if (!matches) return false;
+
+      const selector = `[data-sidebar-dynamic-filter="${DYNAMIC_FILTERS[filterId].key}"]`;
+      try {
+        const row = await positionRevealThread(() => {
+          const matches = readMatch();
+          if (matches === false) throw DYNAMIC_MATCH_REMOVED;
+          return matches === true ? root.querySelector<HTMLElement>(selector) : null;
+        }, threadId, signal);
+        highlight(row, signal);
+        return true;
+      } catch (error) {
+        if (error === DYNAMIC_MATCH_REMOVED) return false;
+        throw error;
+      }
+    };
+    const perform = async (
+      threadId: string,
+      signal: AbortSignal,
+      initialFilterId: ActiveFilterId,
+      selectFilter: (id: ActiveFilterId) => void,
+    ) => {
       const root = await openRevealSidebar(signal);
+      const dynamicId = isDynamicFilterId(initialFilterId) ? initialFilterId : null;
+      if (dynamicId && await revealDynamicMatch(root, dynamicId, threadId, signal)) return;
       await waitForReveal(() => latest.current.preferencesReady && latest.current.data.status === "ready"
-        && windowFilterStore.getSnapshot().status === "ready", signal);
+        && (dynamicId !== null || windowFilterStore.getSnapshot().status === "ready"), signal);
       let chain = await loadChain(threadId, signal);
+      if (dynamicId && await revealDynamicMatch(root, dynamicId, threadId, signal)) return;
       const personalId = latest.current.data.personalProject?.id ?? null;
       let plan = planThreadReveal(chain, preferences(), personalId);
       const project = latest.current.data.projects.find((item) => item.id === plan.projectId);
@@ -101,7 +156,9 @@ export function ThreadReveal() {
         signal.throwIfAborted();
         if (choice === "cancel") return;
         await waitForReveal(() => !cancelRef.current, signal);
+        if (choice === "thread" && dynamicId && await revealDynamicMatch(root, dynamicId, threadId, signal)) return;
         chain = await loadChain(threadId, signal);
+        if (choice === "thread" && dynamicId && await revealDynamicMatch(root, dynamicId, threadId, signal)) return;
         plan = planThreadReveal(chain, preferences(), personalId);
         // A dialog cannot authorize changes that appeared while it was open.
         if (plan.projectId !== approved.projectId || (choice === "thread" && (
@@ -113,22 +170,38 @@ export function ThreadReveal() {
       signal.throwIfAborted();
       let row: HTMLElement;
       if (choice === "project") {
-        // Project rows belong to project layout. Keep chronological/machine
-        // preferences intact: the project page is the destination in those modes.
-        windowFilterStore.setActiveFilterId(project.isPersonal ? PROJECTLESS_FILTER_ID : ALL_FILTER_ID);
+        const showPersonalFilter = project.isPersonal && windowFilterStore.isFilterAvailable(PROJECTLESS_FILTER_ID);
+        selectFilter(showPersonalFilter ? PROJECTLESS_FILTER_ID : ALL_FILTER_ID);
         if (store.get(sidebarOrganizationModeAtom) !== "project") {
           navigate.toProject(plan.projectId);
           return;
         }
+        const destination = project.isPersonal ? (showPersonalFilter ? "personal-filter" : "personal-section") : "project";
+        if (destination === "personal-section") {
+          const full = projectSidebarSnapshot({
+            activeFilterId: ALL_FILTER_ID,
+            document: null,
+            snapshot: latest.current.data,
+          }).full;
+          if (!hasProjectModeThreadsSection(full, personalId)) {
+            navigate.toProject(plan.projectId);
+            return;
+          }
+        }
         const groupId = project.isPersonal ? "threads" : `project:${plan.projectId}`;
-        store.set(sidebarHiddenGroupsAtom, (ids) => ids.filter((id) => id !== groupId));
-        store.set(collapsedProjectIdsAtom, (ids) => ids.filter((id) => id !== plan.projectId));
-        if (project.isPersonal) store.set(collapsedSidebarSectionIdsAtom, (ids) => ids.filter((id) => id !== "threads"));
-        row = await positionRevealProject(root, plan.projectId, project.isPersonal, signal);
+        store.set(sidebarHiddenGroupsAtom, (ids) => ids.includes(groupId) ? ids.filter((id) => id !== groupId) : ids);
+        if (destination !== "personal-section") {
+          store.set(collapsedProjectIdsAtom, (ids) => ids.includes(plan.projectId) ? ids.filter((id) => id !== plan.projectId) : ids);
+        }
+        if (project.isPersonal) {
+          store.set(collapsedSidebarSectionIdsAtom, (ids) => ids.includes("threads") ? ids.filter((id) => id !== "threads") : ids);
+        }
+        row = await positionRevealProject(root, plan.projectId, destination, signal);
       } else {
         for (const id of plan.hiddenThreadIds) {
           signal.throwIfAborted();
           await sdk.threads.update({ threadId: id, visibility: "visible" });
+          if (dynamicId && await revealDynamicMatch(root, dynamicId, threadId, signal)) return;
         }
         signal.throwIfAborted();
         if (plan.missingLifecycle) {
@@ -140,17 +213,20 @@ export function ThreadReveal() {
           store.set(sidebarHiddenGroupsAtom, (ids) => ids.filter((id) => id !== groupId));
         }
         await loadRevealTarget(chain, () => latest.current.data, signal);
+        if (plan.reasons.length === 0 && dynamicId && await revealDynamicMatch(root, dynamicId, threadId, signal)) return;
         signal.throwIfAborted();
         const snapshot = windowFilterStore.getSnapshot();
-        const projection = projectSidebarSnapshot({ activeFilterId: snapshot.activeFilterId, document: snapshot.document,
-          snapshot: { projects: latest.current.data.projects, threads: latest.current.data.threads } });
-        if (!projection.visible.threadIds.has(threadId)) {
-          windowFilterStore.setActiveFilterId(ALL_FILTER_ID);
+        const visibleInCurrentFilter = typeof snapshot.activeFilterId === "string" && projectSidebarSnapshot({
+          activeFilterId: snapshot.activeFilterId, document: snapshot.document, snapshot: latest.current.data,
+        }).visible.threadIds.has(threadId);
+        if (!visibleInCurrentFilter) {
+          selectFilter(ALL_FILTER_ID);
           toast.info("Выбран отбор «Все», чтобы показать тред.");
         }
         const admittedPath = () => {
           const data = latest.current.data;
           const filters = windowFilterStore.getSnapshot();
+          if (typeof filters.activeFilterId !== "string") return null;
           const admitted = projectSidebarSnapshot({
             activeFilterId: filters.activeFilterId,
             document: filters.document,
@@ -172,7 +248,7 @@ export function ThreadReveal() {
         };
         await waitForReveal(() => {
           const current = admittedPath();
-          if (!current.visible || !current.thread) return false;
+          if (!current?.visible || !current.thread) return false;
           return !projectSectionRevealPlacement({
             thread: current.thread,
             threadById: current.visibleById,
@@ -183,7 +259,7 @@ export function ThreadReveal() {
           }).pending;
         }, signal);
         const current = admittedPath();
-        if (!current.thread || !current.visible) throw new Error("Тред отсутствует в доступном списке. Его состояние могло измениться; повторите команду.");
+        if (!current?.thread || !current.visible) throw new Error("Тред отсутствует в доступном списке. Его состояние могло измениться; повторите команду.");
         latest.current.expandPath({
           thread: current.thread,
           threadById: current.visibleById,
@@ -192,18 +268,32 @@ export function ThreadReveal() {
         });
         row = await positionRevealThread(root, threadId, signal);
       }
-      row.setAttribute("data-project-first-reveal-highlight", "");
-      highlighted = row;
-      highlightTimer = setTimeout(clearHighlight, 1800);
+      highlight(row, signal);
     };
     const onRequest = (event: Event) => {
       if (!(event instanceof CustomEvent) || typeof event.detail !== "string") return;
       operation?.abort();
       clearHighlight();
-      operation = new AbortController();
-      const signal = operation.signal;
-      void perform(event.detail, signal).catch((error: unknown) => {
+      const controller = new AbortController();
+      operation = controller;
+      const signal = controller.signal;
+      const initialFilterId = windowFilterStore.getSnapshot().activeFilterId;
+      let expectedFilterId = initialFilterId;
+      const unsubscribe = windowFilterStore.subscribe(() => {
+        const currentFilterId = windowFilterStore.getSnapshot().activeFilterId;
+        if (currentFilterId !== expectedFilterId
+          && (isDynamicFilterId(initialFilterId) || isDynamicFilterId(currentFilterId))) controller.abort();
+      });
+      const selectFilter = (id: ActiveFilterId) => {
+        signal.throwIfAborted();
+        expectedFilterId = id;
+        windowFilterStore.setActiveFilterId(id);
+      };
+      void perform(event.detail, signal, initialFilterId, selectFilter).catch((error: unknown) => {
         if (!signal.aborted) toast.error(error instanceof Error ? error.message : "Не удалось показать тред.");
+      }).finally(() => {
+        unsubscribe();
+        if (operation === controller) operation = null;
       });
     };
     window.addEventListener(REQUEST_EVENT, onRequest);

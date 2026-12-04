@@ -1,11 +1,18 @@
 import type { FilterDocumentV1, FilterReadResult } from "../../shared/filters.js";
 import { BUILT_IN_FILTER_IDS } from "../../shared/filters.js";
+import { isDynamicFilterId, type DynamicFilterId } from "./dynamic-filter-ids.js";
 
 export const ALL_FILTER_ID = BUILT_IN_FILTER_IDS[0];
 export const PROJECTLESS_FILTER_ID = BUILT_IN_FILTER_IDS[1];
 
+export type BuiltInFilterId = typeof ALL_FILTER_ID | typeof PROJECTLESS_FILTER_ID | DynamicFilterId;
+
+export function isBuiltInFilterId(id: ActiveFilterId): id is BuiltInFilterId {
+  return id === ALL_FILTER_ID || id === PROJECTLESS_FILTER_ID || isDynamicFilterId(id);
+}
+
 // User filter IDs are opaque strings; availability is enforced against the live document.
-export type ActiveFilterId = string;
+export type ActiveFilterId = string | DynamicFilterId;
 
 export interface FilterListRpc {
   call(method: "listFilters", input: null): Promise<FilterReadResult>;
@@ -13,6 +20,8 @@ export interface FilterListRpc {
 
 export interface WindowFilterSnapshot {
   activeFilterId: ActiveFilterId;
+  hiddenBuiltInFilterIds: ReadonlySet<BuiltInFilterId>;
+  builtInVisibilityReady: boolean;
   document: FilterDocumentV1 | null;
   status: "loading" | "ready" | "error";
   isRefreshing: boolean;
@@ -26,6 +35,9 @@ export interface WindowFilterStore {
   getSnapshot(): WindowFilterSnapshot;
   subscribe(listener: () => void): () => void;
   setActiveFilterId(filterId: ActiveFilterId): void;
+  setBuiltInFilterVisible(filterId: BuiltInFilterId, visible: boolean): void;
+  setBuiltInVisibilityReady(ready: boolean): void;
+  isFilterAvailable(filterId: ActiveFilterId): boolean;
   invalidate(): void;
   reconnect(): void;
 }
@@ -35,9 +47,13 @@ function describeReadError(result: Extract<FilterReadResult, { status: "error" }
   return detail ? `Could not load project filters: ${detail}` : "Could not load project filters.";
 }
 
-export function createWindowFilterStore(): WindowFilterStore {
+export function createWindowFilterStore({
+  builtInVisibilityReady = true,
+}: { builtInVisibilityReady?: boolean } = {}): WindowFilterStore {
   let snapshot: WindowFilterSnapshot = {
     activeFilterId: ALL_FILTER_ID,
+    hiddenBuiltInFilterIds: new Set(),
+    builtInVisibilityReady,
     document: null,
     status: "loading",
     isRefreshing: false,
@@ -61,6 +77,14 @@ export function createWindowFilterStore(): WindowFilterStore {
     listeners.forEach((listener) => listener());
   };
 
+  const isFilterAvailable = (filterId: ActiveFilterId): boolean => {
+    if (filterId === ALL_FILTER_ID) return true;
+    if (isBuiltInFilterId(filterId)) {
+      return snapshot.builtInVisibilityReady && !snapshot.hiddenBuiltInFilterIds.has(filterId);
+    }
+    return snapshot.document?.filters.some((filter) => filter.id === filterId) ?? false;
+  };
+
   const applyDocument = (
     document: FilterDocumentV1,
     requestId: number,
@@ -72,19 +96,19 @@ export function createWindowFilterStore(): WindowFilterStore {
 
     const nextDocument = acceptsDocument ? document : snapshot.document;
     if (nextDocument === null) return;
-    const activeWasRemoved =
-      snapshot.activeFilterId !== ALL_FILTER_ID
-      && snapshot.activeFilterId !== PROJECTLESS_FILTER_ID
-      && !nextDocument.filters.some((filter) => filter.id === snapshot.activeFilterId);
+    const { activeFilterId } = snapshot;
+    const activeWasRemoved = typeof activeFilterId === "string"
+      && !isBuiltInFilterId(activeFilterId)
+      && !nextDocument.filters.some((filter) => filter.id === activeFilterId);
     publish({
       ...snapshot,
-      activeFilterId: activeWasRemoved ? ALL_FILTER_ID : snapshot.activeFilterId,
+      activeFilterId: activeWasRemoved ? ALL_FILTER_ID : activeFilterId,
       document: nextDocument,
       status: "ready",
       isRefreshing: isLatestRequest ? false : snapshot.isRefreshing,
       errorMessage: isLatestRequest || acceptsDocument ? null : snapshot.errorMessage,
       removedActiveFilterId: activeWasRemoved
-        ? snapshot.activeFilterId
+        ? activeFilterId
         : snapshot.removedActiveFilterId,
       removalVersion: activeWasRemoved
         ? snapshot.removalVersion + 1
@@ -187,11 +211,28 @@ export function createWindowFilterStore(): WindowFilterStore {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    isFilterAvailable,
+    setBuiltInVisibilityReady(ready) {
+      if (snapshot.builtInVisibilityReady === ready) return;
+      publish({
+        ...snapshot,
+        builtInVisibilityReady: ready,
+        activeFilterId: !ready && isBuiltInFilterId(snapshot.activeFilterId) ? ALL_FILTER_ID : snapshot.activeFilterId,
+      });
+    },
+    setBuiltInFilterVisible(filterId, visible) {
+      if (filterId === ALL_FILTER_ID || snapshot.hiddenBuiltInFilterIds.has(filterId) === !visible) return;
+      const hiddenBuiltInFilterIds = new Set(snapshot.hiddenBuiltInFilterIds);
+      if (visible) hiddenBuiltInFilterIds.delete(filterId);
+      else hiddenBuiltInFilterIds.add(filterId);
+      publish({
+        ...snapshot,
+        hiddenBuiltInFilterIds,
+        activeFilterId: !visible && snapshot.activeFilterId === filterId ? ALL_FILTER_ID : snapshot.activeFilterId,
+      });
+    },
     setActiveFilterId(filterId) {
-      if (filterId !== ALL_FILTER_ID && filterId !== PROJECTLESS_FILTER_ID) {
-        if (!snapshot.document?.filters.some((filter) => filter.id === filterId)) return;
-      }
-      if (filterId === snapshot.activeFilterId) return;
+      if (!isFilterAvailable(filterId) || filterId === snapshot.activeFilterId) return;
       publish({
         ...snapshot,
         activeFilterId: filterId,
@@ -203,4 +244,4 @@ export function createWindowFilterStore(): WindowFilterStore {
   };
 }
 
-export const windowFilterStore = createWindowFilterStore();
+export const windowFilterStore = createWindowFilterStore({ builtInVisibilityReady: false });

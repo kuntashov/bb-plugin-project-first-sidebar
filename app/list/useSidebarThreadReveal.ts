@@ -17,6 +17,7 @@ import type { OrganizationMode as SidebarOrganizationMode } from "../../shared/p
 import { useSidebarData } from "../model/use-sidebar-data.js";
 import { projectSidebarSnapshot } from "../model/sidebar-projection.js";
 import { useWindowFilterSnapshot } from "../filters/use-filter-snapshot.js";
+import { isDynamicFilterId } from "../filters/dynamic-filter-ids.js";
 import {
   revealEnvironmentIdsAtom,
   revealProjectIdsAtom,
@@ -140,18 +141,16 @@ export function useSidebarThreadReveal(): void {
     threads: fullThreads,
     personalProject,
   } = useSidebarData();
-  const filterSnapshot = useWindowFilterSnapshot();
+  const { activeFilterId, document } = useWindowFilterSnapshot();
+  const suppressExpansion = isDynamicFilterId(activeFilterId);
   const preferencesReady = usePreferencesReady();
   const projection = useMemo(
-    () =>
-      projectSidebarSnapshot({
-        activeFilterId: filterSnapshot.activeFilterId,
-        document: filterSnapshot.document,
-        snapshot: { projects, threads: fullThreads },
-      }),
+    () => typeof activeFilterId === "string"
+      ? projectSidebarSnapshot({ activeFilterId, document, snapshot: { projects, threads: fullThreads } })
+      : null,
     [
-      filterSnapshot.activeFilterId,
-      filterSnapshot.document,
+      activeFilterId,
+      document,
       fullThreads,
       projects,
     ],
@@ -159,12 +158,13 @@ export function useSidebarThreadReveal(): void {
   useSidebarThreadRevealCore({
     selectedThreadId: routedThreadId ?? undefined,
     fullThreads,
-    visibleThreadIds: projection.visible.threadIds,
+    visibleThreadIds: projection?.visible.threadIds,
     threadsReady: status === "ready",
     preferencesReady,
     personalProjectId: personalProject?.id ?? null,
     sectionStatus: sectionSnapshot.status,
     assignmentEpoch: assignments.epoch,
+    suppressExpansion,
   });
 }
 
@@ -311,12 +311,13 @@ export function resolveThreadRevealExpansion({
 interface SidebarThreadRevealInputs {
   selectedThreadId: string | undefined;
   fullThreads: readonly SidebarThread[];
-  visibleThreadIds: ReadonlySet<string>;
+  visibleThreadIds: ReadonlySet<string> | undefined;
   threadsReady: boolean;
   preferencesReady: boolean;
   personalProjectId: string | null;
   sectionStatus: "loading" | "ready" | "error";
   assignmentEpoch: number;
+  suppressExpansion: boolean;
 }
 
 function useSidebarThreadRevealCore({
@@ -328,6 +329,7 @@ function useSidebarThreadRevealCore({
   personalProjectId,
   sectionStatus,
   assignmentEpoch,
+  suppressExpansion,
 }: SidebarThreadRevealInputs): void {
   const store = useStore();
   const expandPath = useExpandSidebarThreadPath();
@@ -339,7 +341,7 @@ function useSidebarThreadRevealCore({
     () =>
       new Map(
         fullThreads
-          .filter((thread) => visibleThreadIds.has(thread.id))
+          .filter((thread) => visibleThreadIds?.has(thread.id))
           .map((thread) => [thread.id, thread]),
       ),
     [fullThreads, visibleThreadIds],
@@ -350,15 +352,27 @@ function useSidebarThreadRevealCore({
     [fullThreads],
   );
   const revealState = useRef(INITIAL_SIDEBAR_THREAD_REVEAL_STATE);
+  const wasSuppressingExpansion = useRef(suppressExpansion);
 
   useEffect(() => {
+    // The commit that exits the dynamic filter may also carry its last live update.
+    const consumeOnly = suppressExpansion || wasSuppressingExpansion.current;
+    wasSuppressingExpansion.current = suppressExpansion;
     const step = stepSidebarThreadReveal(revealState.current, {
       selectedThreadId,
       threads: fullThreads,
       threadById,
       threadsReady,
-      preferencesReady,
+      preferencesReady: preferencesReady || consumeOnly,
     });
+    if (consumeOnly) {
+      revealState.current = {
+        ...step.state,
+        pendingNavigation: undefined,
+        previousUnreadIds: threadsReady ? step.state.previousUnreadIds : null,
+      };
+      return;
+    }
     const organizationMode = store.get(sidebarOrganizationModeAtom);
     const placementPending = [...step.revealIds].some((threadId) => {
       const thread = visibleThreadById.get(threadId);
@@ -399,6 +413,7 @@ function useSidebarThreadRevealCore({
     store,
     sectionStatus,
     assignmentEpoch,
+    suppressExpansion,
   ]);
 }
 
