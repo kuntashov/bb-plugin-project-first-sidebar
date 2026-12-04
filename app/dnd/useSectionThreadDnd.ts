@@ -87,7 +87,6 @@ export interface SectionThreadReorderTarget {
 
 export interface SectionThreadDndState {
   activeItemId: string | null;
-  isDragging: boolean;
   activeThread: SidebarThread | null;
   consumeClickSuppression: ConsumeDragClickSuppression;
   dndContextProps: ReorderDndContextProps;
@@ -1580,7 +1579,6 @@ export function useSectionThreadDnd({
   if (!enabled) return null;
   return {
     activeItemId: dropDecisionLanded ? null : activeIdRef.current,
-    isDragging,
     activeThread: dropDecisionLanded ? null : activeThread,
     consumeClickSuppression,
     dndContextProps,

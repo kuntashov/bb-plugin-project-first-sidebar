@@ -55,7 +55,6 @@ export function useReadStatusGrouping({
   const heldReadStatus = useHeldReadStatus(threads, selectedThreadId);
   const [collapsedThreadIdList, setCollapsedThreadIdList] = useAtom(
     collapsedThreadIdsAtom,
-  revealThreadIdsAtom,
   );
   const [expandedWhileGrouped, setExpandedWhileGrouped] = useAtom(
     threadsExpandedWhileGroupedAtom,

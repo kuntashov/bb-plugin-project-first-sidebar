@@ -311,7 +311,7 @@ function hostThreadActions({
         (!("pinnedAt" in thread) || thread.pinnedAt === null) ? "Pin" : "Unpin",
         (!("pinnedAt" in thread) || thread.pinnedAt === null) ? "Pin" : "PinOff",
       ),
-      ...(thread.parentThreadId === null && !isArchived
+      ...((!("parentThreadId" in thread) || thread.parentThreadId === null) && !isArchived
         ? [entry("project-first-sidebar/move", "Move to section", "SectionMove")]
         : []),
       entry("bb--core/rename", "Rename", "Edit", async () => {

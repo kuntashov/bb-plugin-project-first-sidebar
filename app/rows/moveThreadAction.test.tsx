@@ -71,6 +71,11 @@ function Probe({ collected }: { collected: { current: Collected | null } }) {
         sdk,
         navigate,
         panel: experimental_makePanelController(),
+        composer: null,
+        threadRequests: {
+          requestArchive: vi.fn(async () => {}),
+          requestDelete: vi.fn(async () => {}),
+        },
       }),
   };
   return null;
