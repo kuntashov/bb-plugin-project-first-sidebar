@@ -85,7 +85,7 @@ export function registerCatalogueFill(bb: BbPluginApi, store: ReturnType<typeof 
         };
         try {
           if (membership.has(id)) {
-            const rows = await retry(() => bb.sdk.threads.list({ threadIds: [id], includeHidden: false }), recordFailure);
+            const rows = await retry(() => bb.sdk.threads.list({ threadIds: [id], limit: 1, includeHidden: false }), recordFailure);
             if (!valid()) return;
             const thread = rows.find((row) => row.id === id);
             if (!thread) {
@@ -203,7 +203,16 @@ export function registerCatalogueFill(bb: BbPluginApi, store: ReturnType<typeof 
             await retry(async () => { if (!stale()) store.beginRecovery(); }, recordScanFailure);
             if (stale()) return;
             const touched = new Set<string>(); snapshotChanges = touched;
-            const threads = await retry(() => bb.sdk.threads.list({ includeHidden: false }), recordScanFailure);
+            const threads = await retry(async () => {
+              const limit = 200;
+              const selected: Awaited<ReturnType<typeof bb.sdk.threads.list>> = [];
+              for (let offset = 0; !stale(); offset += limit) {
+                const page = await bb.sdk.threads.list({ includeHidden: false, limit, offset, signal });
+                selected.push(...page);
+                if (page.length < limit) break;
+              }
+              return selected;
+            }, recordScanFailure);
             if (stale()) return;
             if (scanRevision !== globalRevision) { snapshotChanges = undefined; continue; }
             const visible = new Set(threads.map((thread) => thread.id));

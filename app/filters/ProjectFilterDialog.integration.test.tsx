@@ -81,7 +81,7 @@ function props(): PluginThreadListProps {
     activeProjectId: null,
     isCompactViewport: false,
     onNavigate: () => undefined,
-    searchQuery: "",
+    experimental_scrollElement: document.createElement("div"),
   };
 }
 

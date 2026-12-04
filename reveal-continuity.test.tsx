@@ -67,7 +67,7 @@ function createMutableSidebarRegistration(
 
 function props(): PluginThreadListProps {
   return { activeThreadId: null, activeProjectId: null, isCompactViewport: false,
-    onNavigate: vi.fn(), searchQuery: "" };
+    onNavigate: vi.fn(), experimental_scrollElement: document.createElement("div") };
 }
 const PERSONAL_PROJECT_ID = "proj_personal";
 const PROJECTS = [
@@ -194,7 +194,7 @@ describe("filter admission and the real sidebar reveal hook", () => {
         await flush();
       },
       async navigate(threadId: string) {
-        source.updateContext({ projectId: "proj_app", threadId });
+        source.updateContext({ projectId: "proj_app", threadId, experimental_pluginPanel: null });
         slot.lifecycle.rerender(<source.Component {...listProps} />);
         await flush();
       },

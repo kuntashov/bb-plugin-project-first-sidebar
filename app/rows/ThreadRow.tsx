@@ -103,7 +103,6 @@ import type { SidebarSortableDragBindings } from "@/components/ui/sortable-motio
 import { SidebarThreadDragChip } from "../dnd/sidebarThreadDragChip.js";
 import { SplitPaneMiniMap } from "./SplitPaneMiniMap.js";
 import { ThreadRowQuickActions } from "./ThreadRowQuickActions.js";
-import { toThreadActionTarget } from "./threadActionTarget.js";
 import { useOpenThreadInSplit } from "./threadRowNavigation.js";
 import { Button } from "@/components/ui/button";
 import { COARSE_POINTER_ICON_SIZE_CLASS } from "@/components/ui/coarse-pointer-sizing";
@@ -324,7 +323,6 @@ export function CollapsedThreadStatusGlyph({
     hasUnreadSuccess: activity.unread,
     isBackgroundAgentActive: activity.backgroundAgent,
     isBackgroundCommandActive: activity.backgroundCommand,
-    isGoalActive: activity.goal,
     queuedWork: "none",
     isPlanModeActive: activity.planMode,
     isRuntimeActive: activity.runtimeWorking,
@@ -488,8 +486,7 @@ function ThreadRowComponent({
     openThreadInSplit(thread.id);
   }, [openThreadInSplit, thread.id]);
   const rowActionKeys = useAtomValue(threadRowActionsAtom);
-  const actionTarget = toThreadActionTarget(thread);
-  const quickActions = experimental_useThreadActions(actionTarget, {
+  const quickActions = experimental_useThreadActions(thread, {
     keys: thread.archivedAt !== null ? ARCHIVED_ROW_ACTION_KEYS : rowActionKeys,
     requestRename: () => {
       startEditing();
@@ -557,8 +554,6 @@ function ThreadRowComponent({
     isBackgroundCommandActive:
       threadStatus.isBackgroundCommandActive ||
       (hasHiddenChildren && childActivity.backgroundCommand),
-    isGoalActive:
-      threadStatus.isGoalActive || (hasHiddenChildren && childActivity.goal),
     queuedWork: threadStatus.queuedWork,
     isPlanModeActive:
       threadStatus.isPlanModeActive ||
@@ -839,7 +834,7 @@ function ThreadRowComponent({
               )}
             >
               <ThreadActionsMenu
-                thread={actionTarget}
+                thread={thread}
                 trigger={renderThreadActionsTrigger}
                 inline={inlineMenuActions}
                 requestRename={requestRenameFromMenu}
@@ -939,7 +934,7 @@ function ThreadRowComponent({
                   }
                 >
                   <ThreadActionsMenu
-                    thread={actionTarget}
+                    thread={thread}
                     trigger={renderThreadActionsTrigger}
                     inline={inlineMenuActions}
                     requestRename={requestRenameFromMenu}
@@ -980,7 +975,7 @@ function ThreadRowComponent({
 
   return (
     <ThreadActionsContextMenu
-      thread={actionTarget}
+      thread={thread}
       inline={inlineMenuActions}
       requestRename={requestRenameFromMenu}
       onOpenChange={setIsContextActionsOpen}

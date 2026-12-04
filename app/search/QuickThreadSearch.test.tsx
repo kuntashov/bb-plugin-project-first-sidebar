@@ -50,8 +50,8 @@ afterEach(() => { cleanup(); restoreSidebarHook?.(); restoreSidebarHook = null; 
 async function mount(options: RenderSlotOptions = {}, initiallyShowSidebar = true) {
   let renderParent = () => {};
   let showSidebar = () => {};
-  function Component() { const [, force] = useReducer((value) => value + 1, 0); renderParent = force; const [visible, setVisible] = useState(initiallyShowSidebar); showSidebar = () => setVisible(true); return <><QuickThreadSearch />{visible ? <ThreadList activeThreadId={null} activeProjectId={null} isCompactViewport={false} onNavigate={() => {}} searchQuery="" /> : null}</>; }
-  const list = vi.fn(async (args: Parameters<PluginBrowserBbSdk["threads"]["list"]>[0] = {}) => args.offset ? [] : args.archived ? [archived] : [current, sibling]);
+  function Component() { const [, force] = useReducer((value) => value + 1, 0); renderParent = force; const [visible, setVisible] = useState(initiallyShowSidebar); showSidebar = () => setVisible(true); return <><QuickThreadSearch />{visible ? <ThreadList activeThreadId={null} activeProjectId={null} isCompactViewport={false} onNavigate={() => {}} experimental_scrollElement={document.createElement("div")} /> : null}</>; }
+  const list = vi.fn(async (args: Parameters<PluginBrowserBbSdk["threads"]["list"]>[0] = { limit: 200 }) => args.offset ? [] : args.archived ? [archived] : [current, sibling]);
   const get = vi.fn(async ({ threadId }: Parameters<PluginBrowserBbSdk["threads"]["get"]>[0]) => makeThreadResponse({ ...(threadId === archived.id ? archived : threadId === sibling.id ? sibling : current), id: threadId }));
   const view = renderSlot({ component: Component }, {}, {
     pluginId: "project-first-sidebar",
@@ -112,7 +112,7 @@ describe("keyboard quick navigation", () => {
     const foreign = entry({ id: "foreign", projectId: "other", title: "Настройка сравнения" });
     const projects = [{ ...project, name: "Admin" }, { ...project, id: "other", name: "Home" }];
     await mount({ sdk: { subscribe: () => () => {}, projects: { list: async () => projects }, threads: {
-      list: async ({ offset } = {}) => offset ? [] : [target, parent, foreign],
+      list: async ({ offset } = { limit: 200 }) => offset ? [] : [target, parent, foreign],
     } } });
     const input = await chooseFilter();
     fireEvent.change(input, { target: { value: "фвь:на/сра" } });
@@ -126,7 +126,7 @@ describe("keyboard quick navigation", () => {
   it("keeps compact virtual rows selectable beyond the first screen and after narrowing", async () => {
     const rows = Array.from({ length: 60 }, (_, index) => entry({ id: `row-${index}`, title: `Server ${index}`, updatedAt: 100 - index }));
     await mount({ sdk: { subscribe: () => () => {}, projects: { list: async () => [project] }, threads: {
-      list: async ({ offset } = {}) => offset ? [] : rows,
+      list: async ({ offset } = { limit: 200 }) => offset ? [] : rows,
     } } });
     const input = await chooseFilter();
     fireEvent.keyDown(input, { key: "ArrowUp" });
@@ -170,7 +170,7 @@ describe("keyboard quick navigation", () => {
   it("ignores a late archive response after the toggle is disabled", async () => {
     let resolveArchive!: (rows: ReturnType<typeof entry>[]) => void;
     const archivePage = new Promise<ReturnType<typeof entry>[]>((resolve) => { resolveArchive = resolve; });
-    const list = vi.fn(async (args: Parameters<PluginBrowserBbSdk["threads"]["list"]>[0] = {}) => {
+    const list = vi.fn(async (args: Parameters<PluginBrowserBbSdk["threads"]["list"]>[0] = { limit: 200 }) => {
       if (args.offset) return [];
       return args.archived ? archivePage : [current];
     });
@@ -187,7 +187,7 @@ describe("keyboard quick navigation", () => {
     let resolveTarget!: (row: ReturnType<typeof makeThreadResponse>) => void;
     const pending = new Promise<ReturnType<typeof makeThreadResponse>>((resolve) => { resolveTarget = resolve; });
     const { view } = await mount({ sdk: { subscribe: () => () => {}, projects: { list: async () => [project] }, threads: {
-      list: async ({ offset } = {}) => offset ? [] : [current], get: () => pending,
+      list: async ({ offset } = { limit: 200 }) => offset ? [] : [current], get: () => pending,
     } } });
     const input = await chooseFilter();
     fireEvent.keyDown(input, { key: "Enter" });
@@ -206,7 +206,7 @@ describe("keyboard quick navigation", () => {
       sidebarThreads: { status: "ready", projects: [makePluginProject({ id: "app", name: "App" })], sections: [],
         threads: [makeSidebarThread({ id: "parent", projectId: "app", isHidden: true }), makeSidebarThread({ id: "current", projectId: "app", title: current.title, parentThreadId: "parent" })] },
       sdk: { subscribe: () => () => {}, projects: { list: async () => [project] }, threads: {
-        list: async ({ offset } = {}) => offset ? [] : [target, hiddenParent],
+        list: async ({ offset } = { limit: 200 }) => offset ? [] : [target, hiddenParent],
         get: async ({ threadId }) => makeThreadResponse(threadId === "parent" ? hiddenParent : target), update,
       } },
     });
@@ -231,7 +231,7 @@ describe("keyboard quick navigation", () => {
           filters: [{ id: "app-only", name: "Рабочие", rule: { kind: "projectIds", projectIds: ["app"] } }] } }),
       },
       sdk: { subscribe: () => () => {}, projects: { list: async () => [project] }, threads: {
-        list: async ({ offset } = {}) => offset ? [] : [target, parent],
+        list: async ({ offset } = { limit: 200 }) => offset ? [] : [target, parent],
         get: async ({ threadId }) => makeThreadResponse(threadId === "parent" ? parent : target),
       } },
     });
@@ -259,7 +259,7 @@ describe("keyboard quick navigation", () => {
     const originalHook = runtime.experimental_useSidebarThreads;
     runtime.experimental_useSidebarThreads = (...args) => { originalHook(...args); return state; };
     restoreSidebarHook = () => { runtime.experimental_useSidebarThreads = originalHook; };
-    const list = vi.fn(async ({ archived, offset }: Parameters<PluginBrowserBbSdk["threads"]["list"]>[0] = {}) => offset ? [] : archived ? [parent] : [target]);
+    const list = vi.fn(async ({ archived, offset }: Parameters<PluginBrowserBbSdk["threads"]["list"]>[0] = { limit: 200 }) => offset ? [] : archived ? [parent] : [target]);
     const { refreshSidebar } = await mount({ sdk: { subscribe: () => () => {}, projects: { list: async () => [project, { ...project, id: "other", name: "Other" }] }, threads: {
       list, get: async ({ threadId }) => makeThreadResponse(threadId === "parent" ? parent : target),
     } } });
@@ -276,7 +276,7 @@ describe("keyboard quick navigation", () => {
   it("refreshes complete metadata on relevant realtime changes, not every streaming delta", async () => {
     let change: (changes: "thread-created"[] | "events-appended"[]) => void = () => {};
     let rows = [current];
-    const list = vi.fn(async ({ offset }: Parameters<PluginBrowserBbSdk["threads"]["list"]>[0] = {}) => offset ? [] : rows);
+    const list = vi.fn(async ({ offset }: Parameters<PluginBrowserBbSdk["threads"]["list"]>[0] = { limit: 200 }) => offset ? [] : rows);
     const subscribe = (args: Parameters<PluginBrowserBbSdk["subscribe"]>[0]) => {
       if (args.event === "thread:changed") change = (changes) => args.callback({ entity: "thread", type: "changed", changes });
       return () => {};
@@ -294,7 +294,7 @@ describe("keyboard quick navigation", () => {
   it("preserves the actual selected id across archive insertion, removal and re-addition", async () => {
     const newer = { ...archived, updatedAt: 100 };
     await mount({ sdk: { subscribe: () => () => {}, projects: { list: async () => [project] }, threads: {
-      list: async ({ archived, offset } = {}) => offset ? [] : archived ? [newer] : [current],
+      list: async ({ archived, offset } = { limit: 200 }) => offset ? [] : archived ? [newer] : [current],
     } } });
     const input = await chooseFilter();
     expect(screen.getByRole("option", { selected: true }).getAttribute("title")).toBe(current.title);
@@ -314,7 +314,7 @@ describe("keyboard quick navigation", () => {
     let resolveTarget!: (row: ReturnType<typeof makeThreadResponse>) => void;
     const pending = new Promise<ReturnType<typeof makeThreadResponse>>((resolve) => { resolveTarget = resolve; });
     const { view } = await mount({ sdk: { subscribe: () => () => {}, projects: { list: async () => [project] }, threads: {
-      list: async ({ offset } = {}) => offset ? [] : [current], get: () => pending,
+      list: async ({ offset } = { limit: 200 }) => offset ? [] : [current], get: () => pending,
     } } });
     const input = await chooseFilter(); const dialog = screen.getByRole("dialog");
     fireEvent.keyDown(input, { key: "Enter" });
@@ -344,7 +344,7 @@ describe("keyboard quick navigation", () => {
   it("rejects another provider before writes even when a generic sidebar trigger is present", async () => {
     const { view } = await mount({ sdk: { subscribe: () => () => {}, projects: { list: async () => [project] },
       system: { uiPreferences: { list: async () => uiPreferences("other/list") } },
-      threads: { list: async ({ offset } = {}) => offset ? [] : [current] },
+      threads: { list: async ({ offset } = { limit: 200 }) => offset ? [] : [current] },
     } }, false);
     const trigger = document.createElement("button"); trigger.dataset.sidebar = "trigger"; trigger.setAttribute("aria-expanded", "false");
     const click = vi.fn(); trigger.onclick = click; document.body.append(trigger);
@@ -359,7 +359,7 @@ describe("keyboard quick navigation", () => {
   it("opens a closed drawer only after an explicit Project-first provider selection is verified", async () => {
     const { view, showSidebar } = await mount({ sdk: { subscribe: () => () => {}, projects: { list: async () => [project] },
       system: { uiPreferences: { list: async () => uiPreferences("project-first-sidebar/project-first-sidebar") } },
-      threads: { list: async ({ offset } = {}) => offset ? [] : [current], get: async () => makeThreadResponse(current) },
+      threads: { list: async ({ offset } = { limit: 200 }) => offset ? [] : [current], get: async () => makeThreadResponse(current) },
     } }, false);
     const trigger = document.createElement("button"); trigger.dataset.sidebar = "trigger"; trigger.setAttribute("aria-expanded", "false");
     trigger.onclick = () => { trigger.setAttribute("aria-expanded", "true"); showSidebar(); }; document.body.append(trigger);
@@ -376,7 +376,7 @@ describe("keyboard quick navigation", () => {
   });
   it("keeps the result list windowed and keyboard selection mounted", async () => {
     const many = Array.from({ length: 1000 }, (_, i) => entry({ id: `thread-${i}`, title: `Thread ${i}`, updatedAt: 1000 - i }));
-    await mount({ sdk: { subscribe: () => () => {}, projects: { list: async () => [project] }, threads: { list: async ({ offset } = {}) => many.slice(offset, (offset ?? 0) + 200) } } });
+    await mount({ sdk: { subscribe: () => () => {}, projects: { list: async () => [project] }, threads: { list: async ({ offset } = { limit: 200 }) => many.slice(offset, (offset ?? 0) + 200) } } });
     const input = await chooseFilter();
     expect(screen.getAllByRole("option").length).toBeLessThanOrEqual(11);
     for (let i = 0; i < 20; i++) fireEvent.keyDown(input, { key: "ArrowDown" });

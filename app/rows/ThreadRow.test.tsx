@@ -75,7 +75,6 @@ function activity(
     backgroundAgents: 0,
     backgroundCommands: 0,
     planMode: 0,
-    goals: 0,
     ...overrides,
   };
 }
@@ -304,7 +303,7 @@ function hostThreadActions({
         run: () => run().catch(() => undefined),
       },
     });
-    const isArchived = thread.archivedAt !== null;
+    const isArchived = thread.id === "thr_archived" || ("archivedAt" in thread && thread.archivedAt !== null);
     return [
       entry("bb--core/copyLink", "Copy link", "Copy"),
       entry(
@@ -792,10 +791,10 @@ describe("ThreadRow", () => {
       }),
     },
     {
-      label: "goal + pending input",
+      label: "workflow + pending input",
       thread: createThread({
         hasPendingInteraction: true,
-        activity: activity({ goals: 1 }),
+        activity: activity({ workflows: 1 }),
       }),
     },
     {
@@ -1381,7 +1380,6 @@ describe("ThreadRow", () => {
       indicator: "background-command",
     },
     { activityKey: "planMode" as const, indicator: "plan-mode" },
-    { activityKey: "goals" as const, indicator: "goal" },
   ])(
     "shows the $indicator indicator for $activityKey activity",
     ({ activityKey, indicator }) => {

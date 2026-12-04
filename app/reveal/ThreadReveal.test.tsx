@@ -17,7 +17,7 @@ const list = app.threadLists[0]!;
 const projects = [makePluginProject({ id: "personal", isPersonal: true }), makePluginProject({ id: "app", name: "App" }), makePluginProject({ id: "web", name: "Web" })];
 const parent = makeSidebarThread({ id: "parent", projectId: "app", title: "Parent", sectionId: "later" });
 const child = makeSidebarThread({ id: "child", projectId: "app", title: "Child", parentThreadId: "parent" });
-const props: PluginThreadListProps = { activeThreadId: null, activeProjectId: null, isCompactViewport: false, onNavigate: () => {}, searchQuery: "" };
+const props: PluginThreadListProps = { activeThreadId: null, activeProjectId: null, isCompactViewport: false, onNavigate: () => {}, experimental_scrollElement: document.createElement("div") };
 const scroll = vi.fn();
 
 beforeEach(() => {

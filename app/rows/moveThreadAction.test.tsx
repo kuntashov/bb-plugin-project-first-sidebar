@@ -46,6 +46,7 @@ function makeTarget(
     pinnedAt: null,
     sectionId: "sec_a",
     isUnread: false,
+    isHidden: false,
     status: "idle",
     environment: null,
     ...overrides,
@@ -59,7 +60,7 @@ interface Collected {
 function Probe({ collected }: { collected: { current: Collected | null } }) {
   const useData = moveThreadAction.useData;
   if (useData === undefined) throw new Error("Move reads its destinations");
-  const data = useData({ threadIds: [] });
+  const data = useData({ threadIds: [], experimental_threads: [] });
   const sdk: PluginBrowserBbSdk = useSdk();
   const navigate: BbNavigate = useBbNavigate();
   collected.current = {

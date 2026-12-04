@@ -53,7 +53,6 @@ const idleIndicatorState: ThreadListIndicatorState = {
   hasUnreadSuccess: false,
   isBackgroundAgentActive: false,
   isBackgroundCommandActive: false,
-  isGoalActive: false,
   queuedWork: "none",
   isPlanModeActive: false,
   isRuntimeActive: false,
@@ -68,7 +67,6 @@ describe("thread-activity", () => {
       "isBackgroundAgentActive",
       "isBackgroundCommandActive",
       "isPlanModeActive",
-      "isGoalActive",
     ] as const)(
       "keeps %s working despite higher-priority attention states",
       (flag) => {
@@ -101,7 +99,6 @@ describe("thread-activity", () => {
       ["hasUnreadError", "unread-error"],
       ["hasUnsubmittedDraft", "working-draft"],
       ["isPlanModeActive", "plan-mode"],
-      ["isGoalActive", "goal"],
     ] as const)("shows %s as %s over the runtime spinner", (flag, kind) => {
       expect(
         resolveThreadListIndicator({
@@ -132,7 +129,6 @@ describe("thread-activity", () => {
       "isBackgroundAgentActive",
       "isBackgroundCommandActive",
       "isPlanModeActive",
-      "isGoalActive",
     ] as const)("uses the working draft pencil with %s", (flag) => {
       expect(
         resolveThreadListIndicator({
@@ -206,23 +202,12 @@ describe("thread-activity", () => {
       },
     );
 
-    it("keeps Plan and Goal independent and applies Plan precedence", () => {
-      expect(
-        resolveThreadListIndicator({
-          ...idleIndicatorState,
-          isGoalActive: true,
-          isPlanModeActive: true,
-        }),
-      ).toBe("plan-mode");
-    });
-
     it("applies idle activity precedence before background work", () => {
       expect(
         resolveThreadListIndicator({
           ...idleIndicatorState,
           isBackgroundAgentActive: true,
           isBackgroundCommandActive: true,
-          isGoalActive: true,
           isPlanModeActive: true,
         }),
       ).toBe("plan-mode");
@@ -231,9 +216,8 @@ describe("thread-activity", () => {
           ...idleIndicatorState,
           isBackgroundAgentActive: true,
           isBackgroundCommandActive: true,
-          isGoalActive: true,
         }),
-      ).toBe("goal");
+      ).toBe("background-agent");
     });
 
     it("applies critical, idle draft, and unread precedence", () => {
@@ -337,7 +321,6 @@ describe("thread-activity", () => {
           backgroundAgents: 0,
           backgroundCommands: 1,
           planMode: 0,
-          goals: 1,
         },
         runtimeStatus: "active",
       });
@@ -349,7 +332,6 @@ describe("thread-activity", () => {
         hasUnreadSuccess: false,
         isBackgroundAgentActive: false,
         isBackgroundCommandActive: true,
-        isGoalActive: true,
         queuedWork: "waiting",
         isPlanModeActive: false,
         isRuntimeActive: true,
@@ -379,7 +361,6 @@ describe("thread-activity", () => {
         backgroundAgent: false,
         backgroundCommand: false,
         planMode: false,
-        goal: false,
         unread: false,
         unreadError: false,
       });
@@ -393,7 +374,6 @@ describe("thread-activity", () => {
         backgroundAgent: false,
         backgroundCommand: false,
         planMode: false,
-        goal: false,
         unread: false,
         unreadError: false,
       });
@@ -408,7 +388,6 @@ describe("thread-activity", () => {
         backgroundAgent: false,
         backgroundCommand: false,
         planMode: false,
-        goal: false,
         unread: false,
         unreadError: false,
       });
@@ -420,7 +399,6 @@ describe("thread-activity", () => {
         backgroundAgent: false,
         backgroundCommand: false,
         planMode: false,
-        goal: false,
         unread: false,
         unreadError: false,
       });
@@ -432,7 +410,6 @@ describe("thread-activity", () => {
         backgroundAgent: false,
         backgroundCommand: false,
         planMode: false,
-        goal: false,
         unread: true,
         unreadError: false,
       });
@@ -444,7 +421,6 @@ describe("thread-activity", () => {
         backgroundAgent: false,
         backgroundCommand: false,
         planMode: false,
-        goal: false,
         unread: false,
         unreadError: true,
       });
@@ -461,7 +437,6 @@ describe("thread-activity", () => {
         backgroundAgent: false,
         backgroundCommand: false,
         planMode: false,
-        goal: false,
         unread: true,
         unreadError: false,
       });
@@ -480,7 +455,6 @@ describe("thread-activity", () => {
         backgroundAgent: false,
         backgroundCommand: false,
         planMode: false,
-        goal: false,
         unread: true,
         unreadError: true,
       });
@@ -496,7 +470,6 @@ describe("thread-activity", () => {
           backgroundAgents: 1,
           backgroundCommands: 1,
           planMode: 0,
-          goals: 0,
         },
         runtimeStatus: "active",
       });
@@ -509,7 +482,6 @@ describe("thread-activity", () => {
         backgroundAgent: true,
         backgroundCommand: true,
         planMode: false,
-        goal: false,
         unread: false,
         unreadError: true,
       });
@@ -529,7 +501,6 @@ describe("thread-activity", () => {
         backgroundAgent: false,
         backgroundCommand: false,
         planMode: false,
-        goal: false,
         unread: false,
         unreadError: false,
       });
@@ -540,7 +511,6 @@ describe("thread-activity", () => {
       ["backgroundAgents", "backgroundAgent"],
       ["workflows", "workflow"],
       ["planMode", "planMode"],
-      ["goals", "goal"],
     ] as const)(
       "distinguishes idle %s activity from runtime work",
       (activityKey, flag) => {
@@ -550,7 +520,6 @@ describe("thread-activity", () => {
             backgroundAgents: 0,
             backgroundCommands: 0,
             planMode: 0,
-            goals: 0,
             [activityKey]: 1,
           },
         });
@@ -563,7 +532,6 @@ describe("thread-activity", () => {
           backgroundAgent: false,
           backgroundCommand: false,
           planMode: false,
-          goal: false,
           unread: false,
           unreadError: false,
           [flag]: true,
