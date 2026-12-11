@@ -163,7 +163,7 @@ const THREADS = [
     createdAt: 6,
     updatedAt: 6,
     latestAttentionAt: 6,
-    host: { id: "host_laptop", name: "Laptop" },
+    host: { id: "host_laptop", name: "Laptop", experimental_icon: "machine:unknown" },
     environment: {
       id: "env_web",
       name: null,
@@ -706,7 +706,7 @@ describe("project-first-sidebar plugin", () => {
               id: "thr_foreign_laptop",
               projectId: "proj_app",
               title: "Foreign laptop activity",
-              host: { id: "host_laptop", name: "Laptop" },
+              host: { id: "host_laptop", name: "Laptop", experimental_icon: "machine:unknown" },
               runtimeStatus: "active",
               activity: {
                 workflows: 0,

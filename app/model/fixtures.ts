@@ -81,6 +81,7 @@ export function makeSidebarThread(
     href: `/projects/${projectId}/threads/${id}`,
     isHidden: false,
     environment: null,
+    experimental_workEnvironmentIds: [],
     host: null,
     createdAt: 1,
     updatedAt: 1,

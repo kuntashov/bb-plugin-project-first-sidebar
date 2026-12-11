@@ -34,6 +34,7 @@ export function uiPreferences(provider: string) {
     "threadHeader.titleProvider": { revision: 0, value: "__automatic__" },
     "threadRail.outlineProvider": { revision: 0, value: "__automatic__" },
     "fileOpener.byExtension": { revision: 0, value: {} },
+    "fileOpener.byFilename": { revision: 0, value: {} },
     "codeFence.byLanguage": { revision: 0, value: {} },
     "messageDirective.byName": { revision: 0, value: {} },
     "threadContextCard.collapsedSections": { revision: 0, value: [] },

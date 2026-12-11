@@ -278,7 +278,7 @@ function renderMachineMode(
           ...thread,
           host:
             thread.host !== null && thread.host.id in hosts
-              ? { id: thread.host.id, name: hosts[thread.host.id] ?? "" }
+              ? { ...thread.host, name: hosts[thread.host.id] ?? "" }
               : null,
         })),
       },
@@ -433,7 +433,7 @@ describe("sidebar organization mode sections", () => {
     store.set(sidebarCollapsedMachinesAtom, ["host_rename"]);
     const { sdkCalls } = renderMachineMode(
       store,
-      [makeThread({ host: { id: "host_rename", name: "host_rename" } })],
+      [makeThread({ host: { id: "host_rename", name: "host_rename", experimental_icon: "machine:unknown" } })],
       {
         hosts: { host_rename: "Work laptop" },
         sdk: { hosts: { update: hostUpdate } },

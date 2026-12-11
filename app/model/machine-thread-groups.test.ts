@@ -31,14 +31,14 @@ describe("buildMachineThreadGroups", () => {
       createHost({ id: "host_b", name: "Desktop" }),
     ];
     const threads = [
-      createThread({ id: "thr_1", host: { id: "host_b", name: "host_b" } }),
+      createThread({ id: "thr_1", host: { id: "host_b", name: "host_b", experimental_icon: "machine:unknown" } }),
       createThread({ id: "thr_2", host: null }),
       createThread({
         id: "thr_3",
-        host: { id: "host_gone", name: "host_gone" },
+        host: { id: "host_gone", name: "host_gone", experimental_icon: "machine:unknown" },
       }),
-      createThread({ id: "thr_4", host: { id: "host_a", name: "host_a" } }),
-      createThread({ id: "thr_5", host: { id: "host_b", name: "host_b" } }),
+      createThread({ id: "thr_4", host: { id: "host_a", name: "host_a", experimental_icon: "machine:unknown" } }),
+      createThread({ id: "thr_5", host: { id: "host_b", name: "host_b", experimental_icon: "machine:unknown" } }),
     ];
 
     const groups = buildMachineThreadGroups(threads, hosts);
@@ -63,7 +63,7 @@ describe("buildMachineThreadGroups", () => {
       createHost({ id: "host_b", name: "Desktop" }),
     ];
     const threads = [
-      createThread({ id: "thr_1", host: { id: "host_b", name: "host_b" } }),
+      createThread({ id: "thr_1", host: { id: "host_b", name: "host_b", experimental_icon: "machine:unknown" } }),
     ];
 
     const groups = buildMachineThreadGroups(threads, hosts);
@@ -76,8 +76,8 @@ describe("buildMachineThreadGroups", () => {
 
   it("falls back to id-ordered unknown groups when the host list is empty", () => {
     const threads = [
-      createThread({ id: "thr_1", host: { id: "host_b", name: "host_b" } }),
-      createThread({ id: "thr_2", host: { id: "host_a", name: "host_a" } }),
+      createThread({ id: "thr_1", host: { id: "host_b", name: "host_b", experimental_icon: "machine:unknown" } }),
+      createThread({ id: "thr_2", host: { id: "host_a", name: "host_a", experimental_icon: "machine:unknown" } }),
     ];
 
     const groups = buildMachineThreadGroups(threads, []);

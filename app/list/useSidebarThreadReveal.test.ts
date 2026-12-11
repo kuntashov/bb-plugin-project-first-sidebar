@@ -192,13 +192,13 @@ describe("useSidebarThreadReveal", () => {
     const foreignParent = thread("foreign-parent", {
       projectId: "proj_foreign",
       sectionId: "sec_foreign",
-      host: { id: "host_foreign", name: "Foreign host" },
+      host: { id: "host_foreign", name: "Foreign host", experimental_icon: "machine:unknown" },
     });
     const foreignChild = thread("foreign-child", {
       projectId: "proj_foreign",
       parentThreadId: "foreign-parent",
       sectionId: "sec_foreign",
-      host: { id: "host_foreign", name: "Foreign host" },
+      host: { id: "host_foreign", name: "Foreign host", experimental_icon: "machine:unknown" },
     });
     const project = (threads: SidebarThread[]) =>
       projectSidebarSnapshot({
