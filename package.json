@@ -1,11 +1,11 @@
 {
   "name": "bb-plugin-project-first-sidebar",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "type": "module",
   "description": "Project-first sidebar for BB with project filters, custom icons and familiar thread controls.",
   "engines": {
-    "bb": ">=0.51.0",
-    "bbPluginSdk": ">=0.6.216 <0.7"
+    "bb": ">=0.52.0",
+    "bbPluginSdk": ">=0.6.255 <0.7"
   },
   "bb": {
     "name": "Project-first sidebar [Experimental]",
@@ -39,7 +39,7 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@get-bb/plugin-sdk": "0.6.216",
+    "@get-bb/plugin-sdk": "0.6.255",
     "@radix-ui/react-context-menu": "^2.3.3",
     "@radix-ui/react-dialog": "^1.1.19",
     "@radix-ui/react-dropdown-menu": "^2.1.20",
@@ -50,7 +50,7 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "bb-app": "0.51.0",
+    "bb-app": "0.52.0",
     "better-sqlite3": "12.10.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
