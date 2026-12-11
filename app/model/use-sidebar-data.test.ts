@@ -71,8 +71,8 @@ describe("buildSidebarData", () => {
     });
     expect(data.personalProject?.id).toBe("proj_me");
     expect([...data.hostsById.entries()]).toEqual([
-      ["h1", { id: "h1", name: "Mac" }],
-      ["h2", { id: "h2", name: "Box" }],
+      ["h1", { id: "h1", name: "Mac", experimental_icon: "machine:unknown" }],
+      ["h2", { id: "h2", name: "Box", experimental_icon: "machine:unknown" }],
     ]);
   });
 
