@@ -787,7 +787,10 @@ function EnvironmentThreadGroupHeader({
         ? () => updateEnvironment(null)
         : undefined,
   });
-  const iconName = getEnvironmentLabelIconName(providerLookup);
+  const iconName = getEnvironmentLabelIconName(
+    providerLookup,
+    representativeThread.host?.experimental_icon ?? null,
+  );
   const hiddenThreadsHaveDraft = useThreadsHaveDraft(
     isCollapsed ? childActivity.threadIds : NO_THREAD_IDS,
   );
