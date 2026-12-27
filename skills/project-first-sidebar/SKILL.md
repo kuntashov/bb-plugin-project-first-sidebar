@@ -1,6 +1,6 @@
 ---
 name: project-first-sidebar
-description: Inspect or change Project-first sidebar layout preferences and project filters, or retry its snapshot import from Thread-list.
+description: Manage Project-first sidebar layout and project filters, including adding an existing or newly created BB project to a named filter, or retry the Thread-list snapshot import.
 ---
 
 # Project-first sidebar
@@ -21,6 +21,29 @@ The same import/retry control is in the plugin's Settings page. After success,
 disable the source Thread-list and select Project-first sidebar in
 Settings → Interface → Sidebar. Follow the operator's authorization for live changes.
 The two providers running together are outside the supported v1 workflow.
+
+## Add a project to a named sidebar filter
+
+1. Run `bb project-first-sidebar filters list --json` and resolve the requested user
+   filter before creating anything. Clarify a missing or ambiguous target.
+2. Resolve the project with `bb project list --json`. Create a project only when
+   requested, using `bb project create --name NAME --root PATH --json` with the
+   intended source path. Keep the actual BB project ID and display name.
+3. If the project already matches, report that and skip the write. Otherwise
+   preserve the rule type and append just one entry:
+   - `projectIds`: append the ID to `rule.projectIds` and use `--project-ids-json`.
+   - `nameGlobs`: check every entry in `rule.globs` against the whole display name
+     case-insensitively. Any match suffices. Only `*` (zero or more code points)
+     and `?` (one code point) are special. If none match, append the full name
+     to the existing masks with `--globs-json`. For example, keep `work-*` and
+     add `my-service` as `["work-*","my-service"]`. Ask before widening the match
+     if the name contains an unescapable wildcard or also matches another project.
+     Renaming the project later can break this match.
+4. Use `filters update` below with the original filter ID, unchanged filter name,
+   complete updated array and revision from the same read. On conflict, reread
+   and recheck membership against the latest rule for that ID. Reuse the project.
+5. Verify the saved rule includes the project and retains all previous entries.
+   If creation succeeded but inclusion failed, report both outcomes.
 
 ## Project filter document
 
